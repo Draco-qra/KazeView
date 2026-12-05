@@ -1,0 +1,26 @@
+# Local dependencies and build output
+node_modules/
+dist/
+.npm-cache/
+.npm/
+# Personal paths, runtime state and locally generated QA evidence
+/config.json
+/releases/config.json
+/runtime.json
+/qa/
+/qa-*/
+/verification-*/
+*.log
+*.tmp
+# Credentials and machine files
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+.DS_Store
+Thumbs.db
+
+/build-info.json

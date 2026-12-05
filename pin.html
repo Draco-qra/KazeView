@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pin</title>
+<style>
+html{font-size:112.5%}
+html[data-text-size="large"]{font-size:118.75%}
+html[data-text-size="extra"]{font-size:125%}
+*{box-sizing:border-box}
+html,body{
+  margin:0;width:100%;height:100%;overflow:hidden;
+  background:transparent;user-select:none;
+  font:0.75rem/1.4 "Microsoft YaHei UI","PingFang SC","Segoe UI",sans-serif;
+}
+.stage{
+  position:relative;width:100%;height:100%;
+  overflow:hidden;touch-action:none;cursor:grab;
+  display:flex;align-items:center;justify-content:center;
+  background:transparent;
+}
+.stage.dragging{cursor:grabbing}
+.stage.framed{border-radius:12px}
+.stage.framed::after{
+  position:absolute;inset:0;border-radius:inherit;pointer-events:none;content:"";
+  box-shadow:inset 0 0 0 1.5px rgba(134,232,217,.84),inset 0 1px 0 rgba(255,255,255,.65),inset 0 0 14px rgba(56,212,192,.18);
+}
+.stage.bg-dark{background:rgba(13,19,27,.92)}
+.stage.bg-light{background:rgba(255,255,255,.95)}
+.stage.bg-checker{
+  background-color:#eef2f6;
+  background-image:
+    linear-gradient(45deg,#dfe6ee 25%,transparent 25%),
+    linear-gradient(-45deg,#dfe6ee 25%,transparent 25%),
+    linear-gradient(45deg,transparent 75%,#dfe6ee 75%),
+    linear-gradient(-45deg,transparent 75%,#dfe6ee 75%);
+  background-size:16px 16px;
+  background-position:0 0,0 8px,8px -8px,-8px 0;
+}
+.stage img{
+  width:100%;height:100%;object-fit:contain;display:block;
+  pointer-events:none;
+}
+.bar{
+  position:absolute;top:6px;right:6px;z-index:10;
+  display:grid;grid-template-columns:repeat(7,max-content);gap:2px;
+  max-width:calc(100% - 12px);padding:3px;border-radius:10px;
+  background:rgba(16,25,35,.80);backdrop-filter:blur(14px) saturate(140%);color:#f0f8fc;
+  border:1px solid rgba(164,235,226,.30);box-shadow:0 6px 18px rgba(6,16,24,.32),inset 0 1px 0 rgba(255,255,255,.16);
+  opacity:0;pointer-events:none;transition:opacity .14s ease;
+}
+.stage:not(.dragging):hover .bar,.bar:focus-within{opacity:1;pointer-events:auto}
+.bar button{
+  min-height:26px;min-width:24px;border:0;border-radius:6px;
+  background:transparent;color:inherit;padding:2px 4px;cursor:pointer;
+  font:inherit;font-weight:600;white-space:nowrap;
+}
+.bar button:hover{background:rgba(255,255,255,.18)}
+.bar button:focus-visible{outline:2px solid #a6ece3;outline-offset:-2px}
+.bar button[aria-pressed="true"]{background:#8ce1d6;color:#102b2d}
+.bar button.close-btn:hover{background:#bf3c48;color:#fff}
+@media(max-width:246px){.bar{grid-template-columns:repeat(4,max-content)}}
+@media(max-width:150px){.bar{grid-template-columns:repeat(3,minmax(0,1fr));width:calc(100% - 12px)}}
+@media(prefers-reduced-motion:reduce){.bar,.badge{transition:none}}
+.badge{
+  position:fixed;left:10px;bottom:10px;z-index:10;
+  padding:3px 8px;border-radius:999px;
+  background:rgba(18,26,36,.72);color:#eef6fb;
+  font-size:0.6875rem;font-weight:600;
+  opacity:0;pointer-events:none;transition:opacity .18s ease;
+}
+.badge.show{opacity:1}
+.err{
+  padding:16px;text-align:center;color:#eef6fb;
+  background:rgba(18,26,36,.86);border-radius:10px;
+}
+</style>
+</head>
+<body>
+<div id="stage" class="stage">
+  <img id="img" alt="" draggable="false">
+  <div class="bar" id="bar">
+    <button id="bgBtn" type="button" title="切换背景 (B)">底色</button>
+    <button id="opDown" type="button" title="降低不透明度 (Ctrl+滚轮)">−</button>
+    <button id="opReset" type="button" title="恢复 100% 不透明">100%</button>
+    <button id="opUp" type="button" title="提高不透明度 (Ctrl+滚轮)">+</button>
+    <button id="frameBtn" type="button" aria-pressed="false" title="切换边框 (F)">□</button>
+    <button id="topBtn" type="button" aria-pressed="true" title="置顶开关">📌</button>
+    <button id="closeBtn" type="button" class="close-btn" title="关闭 (Esc / 双击)">×</button>
+  </div>
+  <div id="badge" class="badge"></div>
+</div>
+<script>
+'use strict';
+const params = new URLSearchParams(location.search);
+const token = params.get('token') || '';
+const id = params.get('id') || '';
+const lang = params.get('lang') || 'zh-CN';
+document.documentElement.lang = lang;
+document.documentElement.dataset.textSize = params.get('textSize') || 'standard';
+
+const LABELS = {
+  'zh-CN': { bg: '底色', bgTitle: '切换背景 (B)', opDown: '降低不透明度 (Ctrl+滚轮)', opUp: '提高不透明度 (Ctrl+滚轮)', opReset: '恢复 100% 不透明', frame: '切换边框 (F)', top: '置顶开关', close: '关闭 (Esc / 双击)', fail: '无法加载图片', bgNames: ['透明', '棋盘格', '深色', '浅色'] },
+  'en-US': { bg: 'BG', bgTitle: 'Cycle background (B)', opDown: 'Lower opacity (Ctrl+Wheel)', opUp: 'Raise opacity (Ctrl+Wheel)', opReset: 'Reset opacity to 100%', frame: 'Toggle border (F)', top: 'Toggle always-on-top', close: 'Close (Esc / Double-click)', fail: 'Failed to load image', bgNames: ['Transparent', 'Checker', 'Dark', 'Light'] },
+  'ja-JP': { bg: '背景', bgTitle: '背景切替 (B)', opDown: '不透明度を下げる (Ctrl+ホイール)', opUp: '不透明度を上げる (Ctrl+ホイール)', opReset: '不透明度 100% へ戻す', frame: '枠線切替 (F)', top: '最前面表示を切替', close: '閉じる (Esc / ダブルクリック)', fail: '画像を読み込めません', bgNames: ['透過', '市松', 'ダーク', 'ライト'] }
+}[lang] || { bg: '底色', bgTitle: '切换背景 (B)', opDown: '降低不透明度', opUp: '提高不透明度', opReset: '100%', frame: '切换边框 (F)', top: '置顶', close: '关闭', fail: '无法加载图片', bgNames: ['透明', '棋盘格', '深色', '浅色'] };
+
+const $ = x => document.getElementById(x);
+$('bgBtn').textContent = LABELS.bg;
+$('bgBtn').title = LABELS.bgTitle;
+$('opDown').title = LABELS.opDown;
+$('opUp').title = LABELS.opUp;
+$('opReset').title = LABELS.opReset;
+$('frameBtn').title = LABELS.frame;
+$('topBtn').title = LABELS.top;
+$('closeBtn').title = LABELS.close;
+for (const button of $('bar').querySelectorAll('button')) button.setAttribute('aria-label', button.title);
+
+const host = window.pinControls;
+const stage = $('stage');
+let opacity = 1, pinnedTop = true, bgIndex = 0, badgeTimer;
+let zoomFrame = 0, zoomSteps = 0, drag = null, dragFrame = 0, lastDragEnd = -Infinity;
+const BG_CLASSES = ['', 'bg-checker', 'bg-dark', 'bg-light'];
+
+function flash(text) {
+  $('badge').textContent = text;
+  $('badge').classList.add('show');
+  clearTimeout(badgeTimer);
+  badgeTimer = setTimeout(() => $('badge').classList.remove('show'), 950);
+}
+
+function setOpacity(next) {
+  opacity = Math.max(0.25, Math.min(1, Math.round(next * 20) / 20));
+  $('opReset').textContent = Math.round(opacity * 100) + '%';
+  host?.setOpacity(opacity);
+  flash(Math.round(opacity * 100) + '%');
+}
+
+function cycleBg() {
+  bgIndex = (bgIndex + 1) % BG_CLASSES.length;
+  stage.classList.remove(...BG_CLASSES.slice(1));
+  if (BG_CLASSES[bgIndex]) stage.classList.add(BG_CLASSES[bgIndex]);
+  flash(LABELS.bgNames[bgIndex]);
+}
+
+function setBorder(enabled) {
+  stage.classList.toggle('framed', enabled);
+  $('frameBtn').setAttribute('aria-pressed', String(enabled));
+}
+
+function queueZoom(steps) {
+  if (!steps || drag) return;
+  zoomSteps += steps;
+  if (zoomFrame) return;
+  zoomFrame = requestAnimationFrame(() => {
+    zoomFrame = 0;
+    const factor = 1.12 ** Math.max(-6, Math.min(6, zoomSteps));
+    zoomSteps = 0;
+    if (factor !== 1) host?.zoom(factor);
+  });
+}
+
+stage.addEventListener('pointerdown', e => {
+  if (!host || drag || e.button !== 0 || !e.isPrimary || e.target.closest('#bar')) return;
+  if ($('bar').contains(document.activeElement)) document.activeElement.blur();
+  cancelAnimationFrame(zoomFrame);
+  zoomFrame = 0;
+  zoomSteps = 0;
+  drag = { id: e.pointerId, x: e.screenX, y: e.screenY, moved: false };
+  stage.setPointerCapture(e.pointerId);
+  host.drag('start');
+});
+stage.addEventListener('pointermove', e => {
+  if (drag?.id !== e.pointerId) return;
+  if (!drag.moved && Math.hypot(e.screenX - drag.x, e.screenY - drag.y) < 5) return;
+  drag.moved = true;
+  stage.classList.add('dragging');
+  if (!dragFrame) dragFrame = requestAnimationFrame(() => {
+    dragFrame = 0;
+    host.drag('move');
+  });
+});
+function endDrag(e) {
+  if (drag?.id !== e.pointerId) return;
+  cancelAnimationFrame(dragFrame);
+  dragFrame = 0;
+  if (drag.moved) {
+    if (e.type === 'pointerup') host.drag('move');
+    lastDragEnd = performance.now();
+  }
+  host.drag('end');
+  drag = null;
+  stage.classList.remove('dragging');
+}
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.addEventListener(type, endDrag);
+
+setBorder(params.get('border') === '1');
+$('img').addEventListener('load', () => host?.fitImage($('img').naturalWidth, $('img').naturalHeight));
+$('img').addEventListener('error', () => {
+  const div = document.createElement('div');
+  div.className = 'err';
+  div.textContent = LABELS.fail;
+  $('stage').replaceChildren(div, $('bar'), $('badge'));
+});
+
+$('img').src = '/api/pin-image?token=' + encodeURIComponent(token) + '&id=' + encodeURIComponent(id);
+
+$('bgBtn').onclick = cycleBg;
+$('frameBtn').onclick = () => setBorder(!stage.classList.contains('framed'));
+$('opDown').onclick = () => setOpacity(opacity - 0.1);
+$('opUp').onclick = () => setOpacity(opacity + 0.1);
+$('opReset').onclick = () => setOpacity(1);
+$('topBtn').onclick = () => {
+  pinnedTop = !pinnedTop;
+  $('topBtn').setAttribute('aria-pressed', String(pinnedTop));
+  host?.setAlwaysOnTop(pinnedTop);
+};
+$('closeBtn').onclick = () => host ? host.close() : window.close();
+
+window.addEventListener('dblclick', e => {
+  if (e.target.closest('#bar') || performance.now() - lastDragEnd < 500) return;
+  host ? host.close() : window.close();
+});
+
+window.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (!e.deltaY || drag) return;
+  if (e.ctrlKey) {
+    setOpacity(opacity - Math.sign(e.deltaY) * 0.05);
+  } else {
+    const units = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 3 : e.deltaMode === WheelEvent.DOM_DELTA_PAGE ? 1 : 100;
+    queueZoom(-e.deltaY / units);
+  }
+}, { passive: false });
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { host ? host.close() : window.close(); }
+  else if (e.key === 'b' || e.key === 'B') cycleBg();
+  else if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+  else if (e.key.toLowerCase() === 'f' && !e.repeat) $('frameBtn').click();
+  else if (e.key === '+' || e.key === '=') queueZoom(1);
+  else if (e.key === '-') queueZoom(-1);
+});
+</script>
+</body>
+</html>

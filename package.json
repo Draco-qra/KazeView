@@ -1,0 +1,66 @@
+{
+  "name": "kazeview",
+  "version": "1.6.3",
+  "private": true,
+  "description": "本地图片文件夹预览工具",
+  "author": "Draco",
+  "license": "MIT",
+  "main": "desktop.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests.cjs desktop-tests.cjs pdf-tests.cjs png-optimize-tests.cjs",
+    "prepack": "node stamp-build.cjs",
+    "pack": "electron-builder --win portable --x64 --publish never"
+  },
+  "build": {
+    "appId": "local.draco.kazeview",
+    "productName": "KazeView",
+    "asar": true,
+    "directories": {
+      "output": "dist/release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "LICENSE",
+      "desktop.cjs",
+      "preload.cjs",
+      "server.cjs",
+      "png-optimize.cjs",
+      "index.html",
+      "pin.html",
+      "build-info.json",
+      "config.example.json",
+      "!config.json",
+      "assets/brand.png",
+      "assets/icon.ico",
+      "pdf-preview.js",
+      "gif-copy-worker.mjs",
+      "locales/*.json",
+      "vendor/**/*"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "assets/icon.ico",
+      "artifactName": "KazeView.exe",
+      "signExecutable": false
+    },
+    "portable": {
+      "useZip": true,
+      "splashImage": null
+    },
+    "electronLanguages": [
+      "zh-CN",
+      "en-US",
+      "ja"
+    ],
+    "electronDist": "node_modules/electron/dist"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "devDependencies": {
+    "electron": "44.11.6",
+    "electron-builder": "26.15.3",
+    "pdfjs-dist": "6.3.289"
+  }
+}

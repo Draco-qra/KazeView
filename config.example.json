@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "root": "",
+  "includePDF": false,
+  "onlyMatchingFolders": false,
+  "favoriteFolders": [],
+  "favoriteViews": [],
+  "selectedFolders": null,
+  "thumbnailSize": 180,
+  "pageSize": 60,
+  "sort": "path",
+  "fit": "contain",
+  "background": "checker",
+  "theme": "dark",
+  "language": "zh-CN",
+  "pinBorder": false,
+  "thumbnailQuality": "original",
+  "interfaceTextSize": "standard",
+  "shortcuts": { "pinImage": "T", "recenterImage": "Home", "restoreSolo": "Control+Z" },
+  "search": "",
+  "searchScope": "path",
+  "extension": "all"
+}

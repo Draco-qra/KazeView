@@ -1,0 +1,40 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const assert = require('node:assert/strict');
+const asar = require('@electron/asar');
+const output = path.resolve(__dirname, process.argv[2] || require('./package.json').build.directories.output);
+const archive = path.join(output, 'win-unpacked', 'resources', 'app.asar');
+const packageInfo = JSON.parse(asar.extractFile(archive, 'package.json').toString());
+assert.equal(packageInfo.version, require('./package.json').version);
+const files = ['index.html', 'server.cjs', 'png-optimize.cjs', 'desktop.cjs', 'preload.cjs', 'pdf-preview.js', 'gif-copy-worker.mjs', 'vendor/gifenc/gifenc.esm.js', 'vendor/gifenc/LICENSE.md', 'pin.html', 'locales/zh-CN.json', 'locales/en-US.json', 'locales/ja-JP.json', 'build-info.json', 'assets/brand.png', 'assets/icon.ico', 'vendor/pdfjs/build/pdf.mjs', 'vendor/pdfjs/build/pdf.worker.mjs', 'vendor/pdfjs/cmaps/UniGB-UCS2-H.bcmap', 'vendor/pdfjs/wasm/openjpeg.wasm', 'vendor/pdfjs/LICENSE'];
+assert.ok(Number.isFinite(Date.parse(JSON.parse(asar.extractFile(archive, 'build-info.json')).builtAt)));
+const hashes = {};
+for (const relative of files) {
+  const packaged = asar.extractFile(archive, path.normalize(relative));
+  assert.deepEqual(packaged, fs.readFileSync(path.join(__dirname, relative)), relative);
+  hashes[relative] = crypto.createHash('sha256').update(packaged).digest('hex');
+}
+assert.ok(!asar.listPackage(archive).some(file => path.basename(file) === 'config.json'), 'personal config must not be packaged');
+const config = JSON.parse(asar.extractFile(archive, 'config.example.json'));
+assert.equal(config.includePDF, false);
+assert.equal(config.language, 'zh-CN');
+assert.equal(config.root, '');
+assert.deepEqual(config.favoriteFolders, []);
+assert.deepEqual(config.favoriteViews, []);
+assert.deepEqual(config.recentFolders ?? [], []);
+const { build } = require('./package.json');
+const binaries = [build.win.artifactName, path.join('win-unpacked', build.productName + '.exe')].map(relative => {
+  const file = path.join(output, relative);
+  const buffer = fs.readFileSync(file);
+  assert.equal(buffer.toString('ascii', 0, 2), 'MZ');
+  const offset = buffer.readUInt32LE(0x3c);
+  assert.equal(buffer.readUInt16LE(offset + 24 + 68), 2, 'GUI subsystem');
+  return { file: path.relative(__dirname, file), bytes: buffer.length, subsystem: 'Windows GUI (2)', sha256: crypto.createHash('sha256').update(buffer).digest('hex') };
+});
+const tree = JSON.parse(fs.readFileSync(path.join(__dirname, 'qa-tree-v1.3/results.json')));
+assert.equal(tree.ok, true);
+const result = { version: packageInfo.version, binaries, checkedFiles: files, hashes, interfaceChecks: tree.checks };
+fs.writeFileSync(path.join(__dirname, 'qa/release-verification.json'), JSON.stringify(result, null, 2));
+console.log(JSON.stringify({ version: result.version, binaries, checkedFiles: files.length, interfaceChecks: result.interfaceChecks.length }, null, 2));
