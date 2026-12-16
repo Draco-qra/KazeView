@@ -1,6 +1,6 @@
 {
   "name": "kazeview",
-  "version": "1.6.3",
+  "version": "1.6.11",
   "private": true,
   "description": "本地图片文件夹预览工具",
   "author": "Draco",
@@ -8,7 +8,7 @@
   "main": "desktop.cjs",
   "scripts": {
     "start": "electron .",
-    "test": "node --test tests.cjs desktop-tests.cjs pdf-tests.cjs png-optimize-tests.cjs",
+    "test": "node --test tests.cjs desktop-tests.cjs pdf-tests.cjs png-optimize-tests.cjs watch-tests.cjs",
     "prepack": "node stamp-build.cjs",
     "pack": "electron-builder --win portable --x64 --publish never"
   },

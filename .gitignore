@@ -24,3 +24,6 @@ dist/
 Thumbs.db
 
 /build-info.json
+
+/config.json.invalid-*.bak
+/config.json.tmp

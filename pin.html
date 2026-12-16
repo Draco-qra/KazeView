@@ -21,6 +21,7 @@ html,body{
   background:transparent;
 }
 .stage.dragging{cursor:grabbing}
+.stage.locked{cursor:default}
 .stage.framed{border-radius:12px}
 .stage.framed::after{
   position:absolute;inset:0;border-radius:inherit;pointer-events:none;content:"";
@@ -162,7 +163,7 @@ function queueZoom(steps) {
 }
 
 stage.addEventListener('pointerdown', e => {
-  if (!host || drag || e.button !== 0 || !e.isPrimary || e.target.closest('#bar')) return;
+  if (!host || stage.classList.contains('locked') || drag || e.button !== 0 || !e.isPrimary || e.target.closest('#bar')) return;
   if ($('bar').contains(document.activeElement)) document.activeElement.blur();
   cancelAnimationFrame(zoomFrame);
   zoomFrame = 0;
@@ -196,7 +197,21 @@ function endDrag(e) {
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.addEventListener(type, endDrag);
 
 setBorder(params.get('border') === '1');
-$('img').addEventListener('load', () => host?.fitImage($('img').naturalWidth, $('img').naturalHeight));
+host?.onLocked?.(locked=>{
+  stage.classList.toggle('locked',locked);
+  if (locked && drag) endDrag({pointerId:drag.id,type:'pointercancel'});
+});
+$('img').addEventListener('load', () => {
+  const img=$('img'), width=img.naturalWidth, height=img.naturalHeight;
+  let preview='';
+  try {
+    const canvas=document.createElement('canvas'), k=Math.min(1,96/Math.max(width,height));
+    canvas.width=Math.max(1,Math.round(width*k));canvas.height=Math.max(1,Math.round(height*k));
+    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+    preview=canvas.toDataURL('image/png');
+  } catch { /* A preview failure must not prevent opening the pin. */ }
+  host?.fitImage(width,height,preview);
+});
 $('img').addEventListener('error', () => {
   const div = document.createElement('div');
   div.className = 'err';

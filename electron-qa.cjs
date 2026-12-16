@@ -168,6 +168,11 @@ app.whenReady().then(async () => {
     await evaluate("document.getElementById('closeLight').click()");
     await evaluate("document.getElementById('includePDF').click();document.getElementById('extension').value='.pdf';document.getElementById('extension').dispatchEvent(new Event('change'));document.getElementById('size').value='80';document.getElementById('size').dispatchEvent(new Event('input'))");
     await until(`!!${pdfCard}?.querySelector('canvas')`, '最小尺寸下 PDF 缩略图仍能渲染');
+    for (const size of [150, 120, 100, 80]) {
+      await evaluate("document.getElementById('extension').dispatchEvent(new Event('change'));document.getElementById('size').value=" + size + ";document.getElementById('size').dispatchEvent(new Event('input'))");
+      await delay(60);
+    }
+    await until(`!!${pdfCard}?.querySelector('canvas')`, '快速重建网格并调整尺寸后 PDF 缩略图恢复');
     const layout = await evaluate(`(() => {
       const card = ${pdfCard};
       const preview = card.querySelector('.preview').getBoundingClientRect();
@@ -199,6 +204,48 @@ app.whenReady().then(async () => {
     await until("document.documentElement.lang === 'ja-JP' && document.getElementById('languageSelect').value === 'ja-JP'", '导入时立即应用日语');
     await evaluate('saveNow()');
     assert.equal(JSON.parse(fs.readFileSync(configPath,'utf8')).language, 'ja-JP');
+    const shared=await evaluate("sharedPreferences({...S.cfg,root:'private',search:'private',favoriteFolders:['private'],extra:'private'})");
+    assert.ok(!JSON.stringify(shared).includes('private'));
+    const prior=await evaluate("JSON.stringify([S.cfg.root,S.cfg.search,S.cfg.favoriteFolders,[...S.selected]])");
+    await evaluate(`(async()=>{
+      const input=$('importFile'), data=new DataTransfer();
+      data.items.add(new File([JSON.stringify({type:'kazeview-preferences-v1',
+        preferences:{language:'en-US',root:'private',search:'private',favoriteFolders:['private'],comparePicker:'list'}})],'prefs.json'));
+      input.files=data.files;
+      await input.onchange();
+    })()`);
+    assert.equal(await evaluate("JSON.stringify([S.cfg.root,S.cfg.search,S.cfg.favoriteFolders,[...S.selected]])"),prior);
+    assert.ok(await evaluate("S.cfg.comparePicker==='list' && currentLang==='en-US'"));
+    result.checks.push('分享偏好不含路径，导入保留目录和搜索条件');
+    await evaluate("$('showViewSettings').click()");
+    for (const zoom of [1,1.5]) {
+      win.setContentSize(940,640);
+      win.webContents.setZoomFactor(zoom);
+      await delay(150);
+      for (const lang of ['zh-CN','en-US','ja-JP']) {
+        await evaluate("S.cfg.interfaceTextSize='extra';applyTextSize();setLanguage('"+lang+"',false)");
+        for (let i=0;i<4;i++) {
+          const size=await evaluate(`(() => {
+            const dialog=$('viewSettingsDialog'), tabs=[...dialog.querySelectorAll('[role=tab]')];
+            tabs[${i}].click();
+            const panel=dialog.querySelector('[role=tabpanel]:not([hidden])');
+            const close=$('closeViewSettings').getBoundingClientRect();
+            return [dialog.clientWidth,dialog.clientHeight,panel.clientHeight,
+              panel.scrollWidth-panel.clientWidth,dialog.scrollWidth-dialog.clientWidth,
+              dialog.scrollHeight-dialog.clientHeight,close.top>=0 && close.bottom<=innerHeight,
+              panel.id===tabs[${i}].getAttribute('aria-controls'),panel.scrollHeight-panel.clientHeight];
+          })()`);
+          assert.ok(size[0]>size[1] && size[2]>100 && size.slice(3,6).every(n=>n<=1) && size[6] && size[7],
+            JSON.stringify({zoom,lang,i,size}));
+          assert.ok(size[8]<=1, JSON.stringify({lang,i,size}));
+          if(i===0 && lang==='zh-CN'){await delay(250);await screenshot('settings-'+zoom+'.png');}
+        }
+      }
+    }
+    await evaluate("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}))");
+    assert.ok(await evaluate("document.activeElement.id==='settings-display-tab' && $('pageSize').offsetWidth>0"));
+    await evaluate("$('closeViewSettings').click()");
+    result.checks.push('设置四个标签页，三语特大字号，940×640，100% 和 150%，键盘循环与关闭按钮');
     result.ok = true;
   } catch (error) { result.ok = false; result.error = error.stack; if (win && !win.isDestroyed()) await screenshot('failure.png'); }
   finally {

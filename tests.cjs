@@ -5,13 +5,33 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const http = require('node:http');
-const { createApp, normalizeConfig } = require('./server.cjs');
+const { createApp, normalizeConfig, readConfig } = require('./server.cjs');
+
+test('首次启动、配置损坏备份与读取异常隔离', async t => {
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'kaze-config-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const file=path.join(root,'config.json');
+  assert.equal(readConfig(file).warning,'');
+  assert.equal(fs.readdirSync(root).length,0);
+  const broken=Buffer.from('{"theme":"light",');
+  fs.writeFileSync(file,broken);
+  const loaded=readConfig(file);
+  const backup=fs.readdirSync(root).find(name=>name.endsWith('.bak'));
+  assert.ok(backup && loaded.warning.includes(backup));
+  assert.deepEqual(fs.readFileSync(path.join(root,backup)),broken);
+  assert.deepEqual(fs.readFileSync(file),broken);
+  const viewer=createApp({configPath:root});
+  const {origin,token}=await viewer.start();
+  t.after(()=>{viewer.server.closeAllConnections();viewer.server.close();});
+  const res=await fetch(origin+'/api/settings',{method:'POST',headers:{'X-Viewer-Token':token,'Content-Type':'application/json'},body:'{}'});
+  assert.equal(res.ok,false);
+  assert.ok(fs.statSync(root).isDirectory());
+});
 
 test('递归扫描、中文路径、JSON 恢复与本机访问限制', async t => {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'image-viewer-test-'));
-  const configFile = path.join(__dirname, 'config.json');
-  const original = fs.existsSync(configFile) ? fs.readFileSync(configFile) : null;
-  const app = createApp({ onClose() {} });
+  const configFile = path.join(fixture, 'config.json');
+  const app = createApp({ configPath: configFile, onClose() {} });
   const { origin, token } = await app.start();
   async function api(endpoint, data, headers = {}) {
     const response = await fetch(origin + endpoint, { method: data === undefined ? 'GET' : 'POST', headers: { 'X-Viewer-Token': token, 'Content-Type': 'application/json', ...headers }, ...(data === undefined ? {} : { body: JSON.stringify(data) }) });
@@ -66,11 +86,15 @@ test('递归扫描、中文路径、JSON 恢复与本机访问限制', async t =
       const before = fs.readFileSync(configFile, 'utf8');
       assert.equal((await api('/api/validate-settings', { root: 'nonexistent', pageSize: 24 })).data.config.pageSize, 24);
       assert.equal(fs.readFileSync(configFile, 'utf8'), before);
-      const reload = createApp();
+      const reload = createApp({configPath:configFile});
       const info = await reload.start();
-      const response = await fetch(info.origin + '/api/settings?token=' + info.token);
-      assert.deepEqual((await response.json()).config.selectedFolders, ['中文 素材']);
-      await new Promise(r => reload.server.close(r));
+      try {
+        const response = await fetch(info.origin + '/api/settings?token=' + info.token);
+        assert.deepEqual((await response.json()).config.selectedFolders, ['中文 素材']);
+      } finally {
+        reload.server.closeAllConnections();
+        await new Promise(r => reload.server.close(r));
+      }
     });
     await t.test('重新扫描保留选择；不存在路径不破坏当前清单', async () => {
       await api('/api/scan', { root: fixture });
@@ -159,11 +183,48 @@ test('递归扫描、中文路径、JSON 恢复与本机访问限制', async t =
       assert.deepEqual(await response.json(), payload);
       assert.equal((await api('/api/export', { name: 'other.html', data: payload })).status, 400);
     });
+    await t.test('分批扫描保持自然排序、文件编号和计数', async () => {
+      const root = path.join(fixture, 'batch');
+      fs.mkdirSync(root);
+      const names = Array.from({length: 33}, (_, i) => 'img-' + (i+1) + '.png');
+      for (const name of [...names].reverse()) fs.writeFileSync(path.join(root, name), png);
+      fs.writeFileSync(path.join(root, 'img-10.txt'), 'skip');
+      await api('/api/scan', { root });
+      const {snapshot, job} = await waitScan();
+      assert.equal(job.status, 'ready');
+      assert.equal(snapshot.folders[0].directImageCount, names.length);
+      assert.deepEqual(snapshot.files.map(f=>f.name), names);
+      assert.deepEqual(snapshot.files.map(f=>f.id), names.map((_,i)=>job.id+'-'+i));
+    });
   } finally {
     await new Promise(r => app.server.close(r));
-    if (original !== null) fs.writeFileSync(configFile, original); else fs.rmSync(configFile, { force: true });
     // Only remove the known fixture created above in the operating-system temp folder.
     assert.ok(path.resolve(fixture).startsWith(path.resolve(os.tmpdir()) + path.sep));
     fs.rmSync(fixture, { recursive: true, force: true });
   }
+});
+
+test('Windows 只读配置写入失败后可重试，旧偏好保留', {skip:process.platform!=='win32'}, async t => {
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'kaze-readonly-'));
+  const configPath=path.join(root,'config.json');
+  const original=JSON.stringify({language:'ja-JP',shortcuts:{pinImage:'P'}});
+  fs.writeFileSync(configPath,original);
+  const viewer=createApp({configPath});
+  t.after(()=>{
+    viewer.server.closeAllConnections();
+    viewer.server.close();
+    fs.chmodSync(configPath,0o600);
+    fs.rmSync(root,{recursive:true,force:true});
+  });
+  const {origin,token}=await viewer.start();
+  const save=()=>fetch(origin+'/api/settings',{method:'POST',headers:{'X-Viewer-Token':token,'Content-Type':'application/json'},body:JSON.stringify({theme:'light'})});
+  fs.chmodSync(configPath,0o444);
+  assert.equal((await save()).ok,false);
+  assert.equal(fs.readFileSync(configPath,'utf8'),original);
+  fs.chmodSync(configPath,0o600);
+  assert.equal((await save()).ok,true);
+  const {config}=readConfig(configPath);
+  assert.equal(config.theme,'light');
+  assert.equal(config.language,'ja-JP');
+  assert.equal(config.shortcuts.pinImage,'P');
 });

@@ -1,4 +1,4 @@
-# KazeView 1.6.3 user guide
+# KazeView 1.6.11 user guide
 
 By Draco · [简体中文](独立版使用说明.md)
 
@@ -36,11 +36,28 @@ You can collapse the sidebar or drag its right edge to resize it. Hover over a c
 | R | Rotate 90° clockwise. |
 | Space | Start or stop the slideshow. It advances every three seconds. |
 | T | Pin the current image to the desktop. |
-| Esc | Close the image viewer. |
+| F11 | Enter or exit true full-screen viewing. |
+| Esc | Leave full screen first; otherwise close the image viewer. |
 
-The toolbar also offers counterclockwise rotation, horizontal flip, background selection, Copy Image and Copy Path. Image copying uses the source file even in memory-saving thumbnail mode. Extra-large images are scaled proportionally to at most 8,192 pixels on the longest edge and 16 million pixels in total.
+The image viewer has a stable title row and single-row toolbar. Find background selection, Compress Copy, Copy Path and Reveal Folder in More. In full screen, hover near the top or bottom to reveal the controls; keyboard shortcuts remain available. Image copying uses the source file even in memory-saving thumbnail mode. Extra-large images are scaled proportionally to at most 8,192 pixels on the longest edge and 16 million pixels in total.
+
+### Continuous viewing and comparison
+
+- In More, enable Keep zoom and position to retain manual zoom and pan when navigating; it is off by default, and orientation is reset for each new image.
+- More → Compare two images starts with your filtered images, excluding PDFs. If only one matches, B starts with another image from the scan.
+- Click **Choose image** above A or B. Browse current results, all scanned images or a folder's direct images, including unchecked folders. Search by name or path, jump between pages of 36 images, then click a thumbnail. Esc cancels.
+- Each side navigates its own selection and keeps that scope when swapped. The main folder selection stays unchanged. For the original controls, select **Filename list (classic)** under **Settings → Browsing behavior → Comparison picker**.
+- Zoom and pan are synchronized by default; deselect Sync for independent viewing. Click a pane to make it active, use arrows to change its image, and Esc to return.
+- Lock either image to keep it as a reference. Arrow keys change the other image. Swap moves each image with its view and lock. In the classic list, select a numbered range first if more than 100 images match. Previous and next cross ranges automatically.
+- Full-screen display mode offers Fit screen, Original size and Fill screen (cropped without distortion). The mode affects full screen only.
+
+Drag the divider to resize the comparison panes. Double-click it or choose Equal widths to reset. When focused, the divider accepts arrow keys and Home. F11 toggles full-screen comparison while keeping both selections, zoom and pan. Esc leaves full screen first.
+
+In single-image full screen, move to either side to show navigation arrows. The filename and position appear briefly after navigation. The cursor and exit button hide after about 2.2 seconds of inactivity over the image and reappear on movement.
 
 ## Pin to the desktop
+
+**Animated GIFs keep playing in the pin window.** Pin the original GIF to see the animation. The GIF option in **Save a compressed copy** creates a single frame.
 
 Click **Pin** on a thumbnail or press T in the full-size viewer. Drag the image to move the pin while keeping its current size.
 
@@ -52,11 +69,15 @@ Click **Pin** on a thumbnail or press T in the full-size viewer. Drag the image 
 | F | Toggle the border for the current pin. |
 | Double-click the image / Esc | Close the pin. |
 
-Hover over the pin to reveal its toolbar. You can toggle always-on-top, change opacity or close the window. Up to 10 pins can be open. Pins stay open when you rescan or switch folders and close when you quit the app. Use **Settings → Desktop Pins → Show border on new pins** to set the default for new pins.
+Hover over the pin to reveal its toolbar. You can toggle always-on-top, change opacity or close the window. Up to 10 pins can be open. Initial longest side is capped at 440 logical pixels; resized pin windows fit within approximately 90% of the current display work area in each dimension. Original files have no separate pin-specific size cap, subject to decoding and available memory. Pins stay open when you rescan or switch folders and close when you quit the app. Use **Settings → Desktop Pins → Show border on new pins** to set the default for new pins.
+
+Use the pin manager in Settings → Desktop pins or the full-size viewer's More menu to hide, restore or close individual/all pins. Hiding retains the slot until the pin is closed.
+
+The pin manager shows a thumbnail, filename and source folder for each pin. Hover over the name or folder to see the full path. A checkerboard shows transparency. If the preview fails, the file format appears instead. Keyboard focus stays on the corresponding action or moves to Close when the list becomes empty. Lock position prevents dragging. Arrange pins works per display, skips hidden pins and avoids locked pins. It may shrink visible unlocked windows to fit. If space is insufficient, the layout stays unchanged.
 
 ## Compress or convert a copy
 
-1. Open a JPEG, still PNG or still WebP and choose **Compress Copy** in the full-size toolbar.
+1. Open a JPEG, still PNG or still WebP and choose **More → Compress Copy** in the full-size toolbar.
 2. Choose a format and compare the original and output sizes. Select **Save Copy** to write a new file. Existing files are protected from overwriting.
 
 | Format | When to use it |
@@ -76,6 +97,10 @@ Enable **Show PDF** in the main toolbar and click a PDF card. The reader works o
 - Enter a page number to jump directly. Use + / - or Ctrl+mouse wheel to zoom, 0 to fit the window, and Esc to close.
 - Enter a password if the PDF is encrypted. The app keeps it out of saved settings. Unreadable documents display an error message.
 
+## Automatic refresh
+
+In Settings → Browsing behavior, optionally enable Auto-refresh current folder (off by default). File changes are coalesced and the current folder rescanned without losing selection, filtering, or browsing position. Refresh waits until open dialogs are closed. After interruption, the watcher retries after delays of 3, 10 and 30 seconds, then rescans on recovery. Use manual refresh to try again after the last failure.
+
 ## Settings and backups
 
 - **Settings → Display** controls language, interface text size, items per page, backgrounds, cropping, compact cards and thumbnail quality. The default is **Original quality**. Choose **Efficient for large images** when browsing many large files.
@@ -84,3 +109,9 @@ Enable **Show PDF** in the main toolbar and click a PDF card. The reader works o
 - The portable version normally writes config.json next to the executable. Keep it with the app if you move it or use JSON Settings to export a backup.
 - At the bottom of the main view, select **App Info** to see the author, version, build date, executable path and settings file location.
 
+### Share settings or restore a backup
+
+- Use **JSON Settings → Export shareable settings** for display, viewing and keyboard preferences. Importing this file preserves local folders, favorites, search filters and automatic refresh.
+- Use the regular settings export for a personal backup. It can include paths, saved views and search terms. It omits recent folders and window bounds. Keep backups and manifests private. For a complete transfer, close the app and copy `config.json` from the location in App Info.
+- If the file is invalid, KazeView saves the original bytes beside it as `config.json.invalid-<id>.bak` before using defaults. Close the app, keep the backup, repair a copy and replace `config.json` with the repaired file. If reading or backing up fails, writes pause. Check permissions and restart.
+- If saving fails or takes over four seconds on exit, choose **Go back** to keep working or export a backup, **Retry saving** after fixing the problem, or **Exit without saving** to leave. Previously saved changes remain on disk.

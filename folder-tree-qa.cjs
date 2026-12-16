@@ -8,7 +8,7 @@ const qa = path.join(__dirname, 'qa-tree-v1.3');
 fs.mkdirSync(qa, { recursive: true });
 app.setPath('userData', path.join(qa, 'profile'));
 let win, server;
-const result = { checks: [], errors: [] };
+const result = { checks: [], errors: [], sourceId:require('./tools/qa-source-id.cjs')(), testedAt:new Date().toISOString() };
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const evaluate = code => win.webContents.executeJavaScript(code, true);
 async function until(code, label) {

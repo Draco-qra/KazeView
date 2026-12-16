@@ -27,12 +27,56 @@ function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 
+// Plan all displays before moving any windows. Locked pins reserve their rectangles.
+function arrangeVisiblePins() {
+  const visible=[...pinnedWindows].filter(([win,pin])=>pin.visible && !win.isDestroyed());
+  const groups=new Map(), moves=[];
+  for(const [win,pin] of visible) {
+    if(pin.locked)continue;
+    const display=screen.getDisplayMatching(win.getBounds());
+    if(!groups.has(display.id))groups.set(display.id,{area:display.workArea,items:[]});
+    groups.get(display.id).items.push([win,pin]);
+  }
+  const gap=8;
+  for(const {area,items} of groups.values()){
+    const fixed=visible.filter(([,pin])=>pin.locked).map(([win])=>win.getBounds());
+    const right=area.x+area.width,bottom=area.y+area.height;
+    let plan=null;
+    for(let step=20;step>=0 && !plan;step--){
+      const placed=fixed.slice(), candidate=[];
+      for(const [win,pin] of items){
+        const side=Math.max(PIN_MIN,Math.floor(pin.side*step/20));
+        const width=Math.max(PIN_MIN,Math.round(side*Math.min(1,pin.aspect)));
+        const height=Math.max(PIN_MIN,Math.round(side*Math.min(1,1/pin.aspect)));
+        const xs=[area.x,...placed.map(p=>p.x+p.width+gap)].sort((a,b)=>a-b);
+        const ys=[area.y,...placed.map(p=>p.y+p.height+gap)].sort((a,b)=>a-b);
+        let bounds=null;
+        search: for(const y of ys)for(const x of xs){
+          if(x<area.x || y<area.y || x+width>right || y+height>bottom)continue;
+          if(placed.some(p=>x<p.x+p.width+gap && p.x<x+width+gap && y<p.y+p.height+gap && p.y<y+height+gap))continue;
+          bounds={x,y,width,height};break search;
+        }
+        if(!bounds)break;
+        placed.push(bounds);candidate.push({win,pin,bounds,side});
+      }
+      if(candidate.length===items.length)plan=candidate;
+    }
+    if(!plan)return false;
+    moves.push(...plan);
+  }
+  for(const {win,pin,bounds,side} of moves){
+    Object.assign(pin,{width:bounds.width,height:bounds.height,side,drag:null});
+    win.setBounds(bounds);
+  }
+  return true;
+}
+
 function resizePin(win, pin, requestedSide) {
   const cur = win.getBounds();
   const { workArea: area } = screen.getDisplayMatching(cur);
   const ratioW = Math.min(1, pin.aspect), ratioH = Math.min(1, 1 / pin.aspect);
-  const maxW = Math.max(PIN_MIN, Math.floor(area.width * 0.9));
-  const maxH = Math.max(PIN_MIN, Math.floor(area.height * 0.9));
+  const maxW = Math.max(PIN_MIN, Math.min(Math.floor(area.width * 0.9),pin.locked ? area.x+area.width-cur.x : Infinity));
+  const maxH = Math.max(PIN_MIN, Math.min(Math.floor(area.height * 0.9),pin.locked ? area.y+area.height-cur.y : Infinity));
   const side = clamp(requestedSide, PIN_MIN, Math.min(maxW / ratioW, maxH / ratioH));
   const width = Math.max(PIN_MIN, Math.round(side * ratioW));
   const height = Math.max(PIN_MIN, Math.round(side * ratioH));
@@ -41,7 +85,7 @@ function resizePin(win, pin, requestedSide) {
   Object.assign(pin, { width, height });
   const x = clamp(Math.round(cur.x + (cur.width - width) / 2), area.x, Math.max(area.x, area.x + area.width - width));
   const y = clamp(Math.round(cur.y + (cur.height - height) / 2), area.y, Math.max(area.y, area.y + area.height - height));
-  win.setBounds({ x, y, width, height });
+  win.setBounds({ x:pin.locked ? cur.x : x, y:pin.locked ? cur.y : y, width, height });
 }
 
 function resolveInitialWindowOptions(savedBounds) {
@@ -89,7 +133,6 @@ else {
     if (winOpts.maximized) mainWindow.maximize();
     localApp = createApp({
       appInfo: {
-        version: app.getVersion(),
         programPath: process.env.PORTABLE_EXECUTABLE_FILE || (app.isPackaged ? path.join(preferredDir, 'KazeView.exe') : __dirname),
         builtAt: app.isPackaged && fs.existsSync(path.join(__dirname, 'build-info.json'))
           ? require('./build-info.json').builtAt
@@ -115,7 +158,7 @@ else {
     });
     let wasMaximized = winOpts.maximized;
     const captureWindowBounds = () => {
-      if (!mainWindow || mainWindow.isDestroyed() || !localApp) return;
+      if (!mainWindow || mainWindow.isDestroyed() || !localApp || mainWindow.isFullScreen()) return;
       if (!mainWindow.isMinimized()) wasMaximized = mainWindow.isMaximized();
       const bounds = mainWindow.getNormalBounds();
       localApp.setWindowBounds({ ...bounds, maximized: wasMaximized });
@@ -147,6 +190,28 @@ else {
     });
     mainWindow.on('page-title-updated', event => event.preventDefault());
     mainWindow.once('ready-to-show', () => mainWindow.show());
+    let closeAttempt=0;
+    function finishAttempt(attempt,saved,lang=initialConfig.language){
+      if(!closing || attempt!==closeAttempt || mainWindow.isDestroyed())return;
+      clearTimeout(closeTimer);
+      closeAttempt++;
+      if(!saved){
+        const labels={
+          'zh-CN':['未能确认设置已保存。是否继续退出？','返回程序','重试保存','放弃更改并退出'],
+          'en-US':['Settings may not have been saved. Exit anyway?','Go back','Retry saving','Exit without saving'],
+          'ja-JP':['設定の保存を確認できません。終了しますか？','戻る','再試行','保存せずに終了']
+        };
+        const [message,...buttons]=labels[lang]||labels['zh-CN'];
+        const choice=dialog.showMessageBoxSync(mainWindow,{type:'warning',message,buttons,defaultId:0,cancelId:0});
+        if(choice!==2){
+          closing=false;
+          if(choice===1)mainWindow.close();
+          return;
+        }
+      }
+      allowClose=true;
+      mainWindow.close();
+    }
     mainWindow.on('close', event => {
       if (allowClose) return;
       event.preventDefault();
@@ -154,13 +219,53 @@ else {
       closing = true;
       clearTimeout(boundsTimer);
       captureWindowBounds();
-      mainWindow.webContents.send('viewer:before-close');
-      closeTimer = setTimeout(() => { allowClose = true; mainWindow.close(); }, 4000);
+      const attempt=++closeAttempt;
+      mainWindow.webContents.send('viewer:before-close',attempt);
+      closeTimer=setTimeout(()=>finishAttempt(attempt,false),4000);
+    });
+    const listPins = () => [...pinnedWindows].filter(([win]) => !win.isDestroyed()).map(([, pin]) => ({
+      id: pin.id, name: pin.name, directory: pin.directory, visible: pin.visible, locked: !!pin.locked, preview: pin.preview || ""
+    }));
+    const notifyPins = () => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('viewer:pins-changed');
+    };
+    const fromViewer = event => mainWindow && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents;
+    ipcMain.handle('viewer:list-pins', event => fromViewer(event) ? listPins() : []);
+    ipcMain.handle('viewer:manage-pins', (event, payload) => {
+      if (!fromViewer(event) || !['hide','show','close','lock','unlock','arrange'].includes(payload?.action)) return [];
+      if(payload.action==='arrange')return {ok:arrangeVisiblePins()};
+      if(['lock','unlock'].includes(payload.action) && typeof payload.id!=='string')return [];
+      const targets = [...pinnedWindows].filter(([, pin]) => payload.id === null || pin.id === payload.id);
+      for (const [win, pin] of targets) {
+        if (win.isDestroyed()) continue;
+        if(payload.action==='lock' || payload.action==='unlock'){
+          pin.locked=payload.action==='lock';pin.drag=null;
+          win.webContents.send('pin:locked',pin.locked);
+        } else if (payload.action === 'close') win.close();
+        else {
+          pin.visible = payload.action === 'show';
+          if (pin.visible) win.showInactive(); else win.hide();
+        }
+      }
+      notifyPins();
+      return listPins();
     });
     const closeAllPins = () => {
       for (const win of [...pinnedWindows.keys()]) { if (!win.isDestroyed()) win.close(); }
       pinnedWindows.clear();
     };
+    ipcMain.handle('viewer:set-fullscreen', (event, active) => {
+      if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents || typeof active !== 'boolean') return false;
+      mainWindow.setFullScreen(active);
+      return active;
+    });
+    mainWindow.on('enter-full-screen', () => {
+      mainWindow.webContents.send('viewer:fullscreen-changed', true);
+    });
+    mainWindow.on('leave-full-screen', () => {
+      mainWindow.webContents.send('viewer:fullscreen-changed', false);
+      scheduleBoundsCapture();
+    });
     let optimizingPng = false;
     ipcMain.handle('viewer:optimize-png', async (event, id) => {
       if (!mainWindow || event.sender !== mainWindow.webContents || typeof id !== 'string' || optimizingPng) throw new Error('PNG optimization unavailable');
@@ -246,12 +351,14 @@ else {
       pinWin.setAlwaysOnTop(true, 'screen-saver');
       pinWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
       pinWin.webContents.on('will-navigate', e => e.preventDefault());
-      pinnedWindows.set(pinWin, { aspect: 1, side: 360, width: 360, height: 360, drag: null });
+      pinnedWindows.set(pinWin, { id: pinId, directory: typeof payload.source === 'string' ? path.dirname(payload.source) : '', name: typeof payload?.name === 'string' ? payload.name.slice(0, 500) : id, visible: true, aspect: 1, side: 360, width: 360, height: 360, drag: null });
+      notifyPins();
       pinWin.on('closed', () => {
         pinnedWindows.delete(pinWin);
         localApp.releasePinnedImage(pinId);
+        notifyPins();
       });
-      pinWin.once('ready-to-show', () => pinWin.show());
+      pinWin.once('ready-to-show', () => { if (pinnedWindows.get(pinWin)?.visible) pinWin.show(); });
       const query = new URLSearchParams({ token: serverInfo.token, id: pinId, lang, border: payload?.border === true ? '1' : '0', textSize: ['large', 'extra'].includes(payload?.textSize) ? payload.textSize : 'standard' });
       return pinWin.loadURL(serverInfo.origin + '/pin?' + query).then(() => ({ ok: true }), () => {
         if (!pinWin.isDestroyed()) pinWin.destroy();
@@ -265,6 +372,8 @@ else {
       const { width, height } = size || {};
       if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) return;
       pin.aspect = width / height;
+      if(typeof size.preview==='string' && size.preview.length<80000 && size.preview.startsWith('data:image/png;base64,'))pin.preview=size.preview;
+      notifyPins();
       resizePin(win, pin, Math.min(440, Math.max(width, height)));
     });
     ipcMain.on('pin:zoom', (event, factor) => {
@@ -276,7 +385,7 @@ else {
     ipcMain.on('pin:drag', (event, action) => {
       const win = BrowserWindow.fromWebContents(event.sender);
       const pin = pinnedWindows.get(win);
-      if (!pin || win.isDestroyed()) return;
+      if (!pin || pin.locked || win.isDestroyed()) return;
       if (action === 'start') {
         pin.drag = { cursor: screen.getCursorScreenPoint(), bounds: win.getBounds(), moved: false };
       } else if (action === 'move' && pin.drag) {
@@ -308,9 +417,9 @@ else {
       if (win && pinnedWindows.has(win) && !win.isDestroyed()) win.close();
     });
     mainWindow.on('closed', closeAllPins);
-    ipcMain.on('viewer:close-ready', event => {
-      if (!mainWindow || event.sender !== mainWindow.webContents || !closing) return;
-      clearTimeout(closeTimer); allowClose = true; mainWindow.close();
+    ipcMain.on('viewer:request-close',event=>{if(fromViewer(event))mainWindow.close();});
+    ipcMain.on('viewer:close-ready',(event,attempt,saved,lang)=>{
+      if(fromViewer(event))finishAttempt(attempt,saved===true,lang);
     });
     await mainWindow.loadURL(info.url);
   }).catch(error => { dialog.showErrorBox('KazeView 启动失败', error.stack || error.message); allowClose = true; app.quit(); });

@@ -22,6 +22,10 @@ const DEFAULTS = {
   theme: 'dark',
   language: 'zh-CN',
   pinBorder: false,
+  comparePicker: 'thumbnails',
+  keepLightTransform: false,
+  fullscreenMode: 'fit',
+  autoRefresh: false,
   thumbnailQuality: 'original',
   interfaceTextSize: 'standard',
   shortcuts: Object.fromEntries(Object.entries(SHORTCUT_OPTIONS).map(([action, keys]) => [action, keys[0]])),
@@ -124,6 +128,10 @@ function normalizeConfig(input = {}) {
     theme: input.theme === 'light' ? 'light' : DEFAULTS.theme,
     language: ['zh-CN', 'en-US', 'ja-JP'].includes(input.language) ? input.language : DEFAULTS.language,
     pinBorder: input.pinBorder === true,
+    comparePicker: input.comparePicker === 'list' ? 'list' : DEFAULTS.comparePicker,
+    keepLightTransform: input.keepLightTransform === true,
+    fullscreenMode: ['fit', 'original', 'fill'].includes(input.fullscreenMode) ? input.fullscreenMode : 'fit',
+    autoRefresh: input.autoRefresh === true,
     thumbnailQuality: input.thumbnailQuality === 'efficient' ? 'efficient' : 'original',
     interfaceTextSize: ['large', 'extra'].includes(input.interfaceTextSize) ? input.interfaceTextSize : DEFAULTS.interfaceTextSize,
     shortcuts: Object.fromEntries(Object.entries(SHORTCUT_OPTIONS).map(([action, keys]) => {
@@ -137,8 +145,20 @@ function normalizeConfig(input = {}) {
   };
 }
 function readConfig(configPath = CONFIG) {
-  try { return { config: normalizeConfig(JSON.parse(fs.readFileSync(configPath, 'utf8').replace(/^\uFEFF/, ''))), warning: '' }; }
-  catch (e) { return { config: { ...DEFAULTS }, warning: e.code === 'ENOENT' ? '' : 'config.json 无法读取，已使用默认设置；原文件未改动。' }; }
+  let bytes;
+  try { bytes=fs.readFileSync(configPath); }
+  catch(error) {
+    if(error.code==='ENOENT')return {config:normalizeConfig({}),warning:''};
+    return {config:normalizeConfig({}),readOnly:true,warning:'无法读取设置，已暂停写入。请检查文件权限后重新启动。'};
+  }
+  try {
+    return {config:normalizeConfig(JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/,''))),warning:''};
+  } catch {
+    const backup=configPath+'.invalid-'+crypto.randomUUID()+'.bak';
+    try { fs.writeFileSync(backup,bytes,{flag:'wx'}); }
+    catch { return {config:normalizeConfig({}),readOnly:true,warning:'配置无效且无法备份，已暂停写入。'}; }
+    return {config:normalizeConfig({}),warning:'配置无效，已恢复默认设置。原件已备份到 '+backup};
+  }
 }
 function atomicJSON(file, data) {
   const temp = file + '.tmp';
@@ -203,6 +223,24 @@ async function readOpenedFile(handle, size) {
   return bytes.subarray(0, offset);
 }
 
+const scanOrder = new Intl.Collator('zh-CN', { numeric: true });
+const scanBatchSize = 8;
+async function inspectEntry(root, dir, entry) {
+  const abs = path.join(dir.abs, entry.name);
+  const relative = path.relative(root, abs).split(path.sep).join('/');
+  if (entry.isSymbolicLink()) return { relative, reason: '跳过目录链接或符号链接' };
+  if (entry.isDirectory()) return { directory: { abs, relative, parent: dir.relative } };
+  const ext = path.extname(entry.name).toLowerCase();
+  if (!entry.isFile() || !TYPES[ext]) return null;
+  try {
+    const real = await pathInsideRoot(root, abs);
+    const stat = await fsp.lstat(real, { bigint: true });
+    return stat.isFile() ? { name: entry.name, relative, ext, stat } : null;
+  } catch (e) {
+    return { relative, reason: e.code || '无法读取' };
+  }
+}
+
 async function scanRoot(root, job, current) {
   const folders = [], files = [], skipped = [], queue = [{ abs: root, relative: '', parent: null }];
   const check = () => { if (!current()) throw new Error('SCAN_CANCELLED'); };
@@ -217,25 +255,24 @@ async function scanRoot(root, job, current) {
       entries = await fsp.readdir(currentDir, { withFileTypes: true });
     }
     catch (e) { if (!dir.relative) throw e; skipped.push({ path: dir.relative || root, reason: e.code || '无法读取' }); continue; }
-    entries.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true }));
-    for (const entry of entries) {
+    entries.sort((a, b) => scanOrder.compare(a.name, b.name));
+    // Bound filesystem work, then assign IDs and enqueue directories in sorted order.
+    for (let i = 0; i < entries.length; i += scanBatchSize) {
       check();
-      const abs = path.join(dir.abs, entry.name), relative = path.relative(root, abs).split(path.sep).join('/');
-      // Do not follow junctions or symlinks outside the user's selected directory.
-      if (entry.isSymbolicLink()) { skipped.push({ path: relative, reason: '跳过目录链接或符号链接' }); continue; }
-      if (entry.isDirectory()) { queue.push({ abs, relative, parent: dir.relative }); continue; }
-      const ext = path.extname(entry.name).toLowerCase();
-      if (!entry.isFile() || !TYPES[ext]) continue;
-      try {
-        const real = await pathInsideRoot(root, abs);
-        const stat = await fsp.lstat(real, { bigint: true });
-        if (!stat.isFile()) continue;
-        const file = { id: `${job.id}-${files.length}`, name: entry.name, relative, folder: dir.relative, extension: ext, size: Number(stat.size), modified: Number(stat.mtimeMs) };
+      const batch = entries.slice(i, i + scanBatchSize);
+      const results = await Promise.all(batch.map(entry => inspectEntry(root, dir, entry)));
+      check();
+      for (const item of results) {
+        if (!item) continue;
+        if (item.directory) { queue.push(item.directory); continue; }
+        const { name, relative, ext, stat, reason } = item;
+        if (reason) { skipped.push({ path: relative, reason }); continue; }
+        const file = { id: job.id + '-' + files.length, name, relative, folder: dir.relative, extension: ext, size: Number(stat.size), modified: Number(stat.mtimeMs) };
         scannedIdentity.set(file, stat);
         files.push(file);
         folder.directCount++;
         if (ext !== '.pdf') folder.directImageCount++;
-      } catch (e) { skipped.push({ path: relative, reason: e.code || '无法读取' }); }
+      }
     }
     job.folderCount = folders.length;
     job.imageCount = files.length;
@@ -267,7 +304,59 @@ function createApp(options = {}) {
     for await (const part of req) { bytes += part.length; if (bytes > 5 * 1024 * 1024) throw new Error('JSON 文件过大（上限 5MB）'); parts.push(part); }
     return JSON.parse(Buffer.concat(parts).toString('utf8') || '{}');
   }
-  function save() { atomicJSON(configPath, config); }
+  function save() {
+    if(loaded.readOnly)throw new Error(loaded.warning);
+    atomicJSON(configPath, config);
+  }
+  let watcher = null, watchRoot = '', watchRevision = 0, scannedRevision = 0, lastChange = 0, watchError = '';
+  let retryTimer = null, retries = 0;
+  const retryDelays = options.watchRetryDelays || [3000, 10000, 30000];
+  function stopWatching() {
+    clearTimeout(retryTimer); retryTimer = null; retries = 0;
+    if (watcher) watcher.close();
+    watcher = null; watchRoot = ''; watchError = '';
+  }
+  function updateWatcher(manual = false) {
+    const root = config.autoRefresh && snapshot?.root;
+    if (!root) { stopWatching(); return; }
+    if (root === watchRoot && (watcher || !manual)) return;
+    stopWatching();
+    watchRoot = root;
+    scannedRevision = watchRevision;
+    attachWatcher(root);
+  }
+  function watchFailed(root,error) {
+    watchError=error.message;
+    if (retries >= retryDelays.length) return;
+    retryTimer=setTimeout(()=>{
+      retryTimer=null;
+      if(config.autoRefresh && watchRoot===root && snapshot?.root===root) attachWatcher(root);
+    },retryDelays[retries++]);
+    retryTimer.unref();
+  }
+  function attachWatcher(root) {
+    try {
+      const created = (options.watchDirectory || fs.watch)(root, { recursive: true, persistent: false }, (event, filename) => {
+        if (watcher !== created) return;
+        if (filename) {
+          const changed = path.resolve(root, String(filename));
+          const ignored = path.resolve(configPath);
+          const key = v => process.platform === 'win32' ? v.toLowerCase() : v;
+          if (key(changed) === key(ignored) || key(changed) === key(ignored + '.tmp')) return;
+          if (event === 'change' && !TYPES[path.extname(changed).toLowerCase()]) return;
+        }
+        watchRevision++; lastChange = Date.now();
+      });
+      watcher = created;
+      created.on('error', error => {
+        if (watcher !== created) return;
+        watcher=null; created.close(); watchFailed(root,error);
+      });
+      // Rescan once to pick up files written while the watcher was offline.
+      if (retries) { watchRevision++; lastChange=Date.now(); }
+      watchError=''; retries=0;
+    } catch (error) { watchFailed(root,error); }
+  }
   server = http.createServer(async (req, res) => {
     try {
       if (req.headers.host !== new URL(origin).host) return json(res, 403, { error: '不允许的主机' });
@@ -301,7 +390,7 @@ function createApp(options = {}) {
       if (endpoint === '/api/health') return json(res, 200, { ok: true });
       if (endpoint === '/api/export' && req.method === 'POST') {
         const input = await body(req);
-        if (!['image-viewer-config.json', 'image-manifest.json'].includes(input.name)) return json(res, 400, { error: '不支持的导出文件名' });
+        if (!['image-viewer-config.json', 'image-manifest.json', 'kazeview-preferences.json'].includes(input.name)) return json(res, 400, { error: '不支持的导出文件名' });
         const id = crypto.randomBytes(12).toString('hex');
         exports.set(id, { name: input.name, data: JSON.stringify(input.data, null, 2) + '\n' });
         while (exports.size > 4) exports.delete(exports.keys().next().value);
@@ -318,7 +407,7 @@ function createApp(options = {}) {
       if (endpoint === '/api/settings' && req.method === 'POST') {
         const input = await body(req);
         config = normalizeConfig({ ...config, ...input, root: snapshot ? snapshot.root : config.root, windowBounds: config.windowBounds });
-        save(); return json(res, 200, { config });
+        save(); updateWatcher(); return json(res, 200, { config });
       }
       if (endpoint === '/api/choose-folder' && req.method === 'POST') {
         if (picking) return json(res, 409, { error: '文件夹选择窗口已经打开' });
@@ -326,12 +415,17 @@ function createApp(options = {}) {
         try { return json(res, 200, { root: await (options.chooseFolder || chooseFolder)(config.root) }); }
         finally { picking = false; }
       }
+      if (endpoint === '/api/changes' && req.method === 'GET') {
+        return json(res, 200, { active: !!watcher, root: watchRoot, error: watchError, retry: retryTimer ? retries : 0,
+          dirty: !!watcher && watchRevision > scannedRevision && Date.now() - lastChange >= 1200 });
+      }
       if (endpoint === '/api/scan' && req.method === 'POST') {
         const input = await body(req);
         if (typeof input.root !== 'string' || !input.root.trim()) return json(res, 400, { error: '请选择文件夹或输入完整路径' });
         const root = await fsp.realpath(path.resolve(input.root.trim().replace(/^"|"$/g, '')));
         const stat = await fsp.stat(root);
         if (!stat.isDirectory()) return json(res, 400, { error: stat.isFile() ? '此路径是文件而不是文件夹，请选择或拖入文件夹' : '此路径不是文件夹' });
+        const revisionAtStart = watchRevision;
         const active = job = { id: job.id + 1, status: 'scanning', folderCount: 0, imageCount: 0, currentFolder: root };
         scanRoot(root, active, () => job === active).then(result => {
           if (job !== active) return;
@@ -340,11 +434,13 @@ function createApp(options = {}) {
           const same = config.root.toLowerCase() === root.toLowerCase();
           config = normalizeConfig({ ...config, root, selectedFolders: same ? config.selectedFolders : null, recentFolders: [root, ...(config.recentFolders || [])] });
           active.status = 'ready';
+          scannedRevision = revisionAtStart;
+          updateWatcher(true);
           try { save(); } catch (e) { active.warning = '扫描已完成，但设置保存失败：' + e.message; }
-        }).catch(e => { if (job === active) { active.status = 'error'; active.error = e.message; } });
+        }).catch(e => { if (job === active) { active.status = 'error'; active.error = e.message; scannedRevision = revisionAtStart; } });
         return json(res, 202, active);
       }
-      if (endpoint === '/api/cancel-scan' && req.method === 'POST') { job = { id: job.id + 1, status: snapshot ? 'ready' : 'idle' }; return json(res, 200, { ok: true }); }
+      if (endpoint === '/api/cancel-scan' && req.method === 'POST') { job = { id: job.id + 1, status: snapshot ? 'ready' : 'idle' }; scannedRevision = watchRevision; return json(res, 200, { ok: true }); }
       if (endpoint === '/api/data' && req.method === 'GET') return json(res, 200, { job, ...(job.status === 'ready' ? { snapshot } : {}) });
       if ((endpoint === '/api/image' || endpoint === '/api/pin-image') && req.method === 'GET') {
         const id = url.searchParams.get('id');
@@ -407,6 +503,7 @@ function createApp(options = {}) {
       if (!res.headersSent) json(res, 400, { error: e.code === 'ENOENT' ? '文件夹或图片不存在，请检查路径或重新扫描' : e.code === 'EACCES' || e.code === 'EPERM' ? '没有权限读取此路径' : e.message }); else res.destroy();
     }
   });
+  server.on('close', stopWatching);
   return {
     server,
     token,

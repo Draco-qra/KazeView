@@ -9,7 +9,8 @@ window.pdfPreview = (() => {
   const t = (key, fallback, vars) => (window.i18n ? window.i18n.t(key, vars) : fallback);
   const message = error => error?.name === 'PasswordException' ? t('pdfNeedPasswordFull', '需要密码，点击 PDF 解锁') : t('pdfBroken', '无法预览，PDF 可能已损坏或文件已变化');
   function reset() {
-    epoch++; queue = []; observer?.disconnect();
+    // Cancelled PDF.js workers may settle after a new grid is already visible.
+    epoch++; active = 0; queue = []; observer?.disconnect();
     for (const task of thumbnailTasks) task.destroy().catch(() => {});
     thumbnailTasks.clear();
     observer = new IntersectionObserver(entries => {
@@ -18,8 +19,8 @@ window.pdfPreview = (() => {
   }
   function pump() {
     while (active < 2 && queue.length) {
-      const run = queue.shift(); active++;
-      run().catch(() => {}).finally(() => { active--; pump(); });
+      const current = epoch, run = queue.shift(); active++;
+      run().catch(() => {}).finally(() => { if (current === epoch) { active--; pump(); } });
     }
   }
   function thumbnail(file, url, container, label, onMetadata) {

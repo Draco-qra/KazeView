@@ -169,7 +169,7 @@ body{
 }
 
 button,input,select{font:inherit}
-button,select,input[type=text],input[type=number]{
+button,select,input[type=text],input[type=number],#chooserSearch{
   border:1px solid var(--line);
   border-radius:10px;
   background:var(--panel-2);
@@ -398,9 +398,45 @@ main{padding:16px 24px 0;min-width:0;display:flex;flex-direction:column}
 .control label{color:var(--muted);font-size:0.75rem;font-weight:500}
 .view-check{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-height:32px;color:var(--muted);font-size:0.8125rem;cursor:pointer}
 .view-check input{margin:0}
-.settings-group{margin:0;padding:0;border:0;min-inline-size:0}
-.settings-group + .settings-group{margin-top:16px;padding-top:10px;border-top:1px solid var(--overlay-pill-border)}
-.settings-group legend{padding:0;margin-bottom:8px;font-size:0.8125rem;font-weight:700}
+#viewSettingsDialog{
+  width:720px;max-width:94vw;height:500px;max-height:92vh;overflow:hidden;
+  padding:20px 24px;grid-template-rows:auto auto minmax(0,1fr);gap:16px;
+}
+#viewSettingsDialog[open]{display:grid}
+.settings-heading{display:flex;align-items:center;justify-content:space-between}
+.settings-heading h2{margin:0}
+#closeViewSettings{padding:5px 16px}
+#viewSettingsDialog [role=tablist]{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+  background:var(--panel-2);border:1px solid var(--line);padding:4px;border-radius:14px;
+}
+#viewSettingsDialog [role=tab]{
+  white-space:normal;overflow-wrap:anywhere;line-height:1.3;padding:8px 4px;
+  color:var(--muted);font-size:.81rem;border-color:transparent;background:transparent;box-shadow:none;
+}
+#viewSettingsDialog [role=tab]:hover{color:var(--text);background:var(--panel-hover)}
+#viewSettingsDialog [role=tab][aria-selected=true]{
+  background:var(--accent-soft-grad);color:var(--accent-deep);border-color:var(--accent-border);font-weight:700;
+}
+#viewSettingsDialog [role=tabpanel]{overflow:auto;min-width:0;padding:4px;overscroll-behavior:contain}
+#viewSettingsDialog .control{min-width:0;justify-content:end}
+#viewSettingsDialog .control :is(select,input,button){width:100%;min-width:0}
+#viewSettingsDialog .view-options{gap:12px 20px}
+#viewSettingsDialog .view-check{margin:12px 0}
+#viewSettingsDialog button:not([role=tab]){white-space:normal}
+#viewSettingsDialog :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media(max-height:560px),(max-width:670px){
+  #viewSettingsDialog{padding:12px 14px;gap:8px}
+  #viewSettingsDialog [role=tab]{padding:5px 2px;font-size:.75rem}
+  #viewSettingsDialog .view-options{gap:5px 12px}
+  #viewSettingsDialog .control{gap:2px}
+  #viewSettingsDialog .control label{line-height:1.25}
+  #viewSettingsDialog .control :is(input,button,select){padding:3px 8px;line-height:1.3}
+}
+@media(max-width:510px){
+  #viewSettingsDialog [role=tablist]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #viewSettingsDialog .view-options{grid-template-columns:1fr}
+}
 .search-control{flex:1;min-width:210px}
 .file-search-fields{display:flex;align-items:center;gap:8px}
 .file-search-fields .search-wrap{flex:1}
@@ -600,15 +636,51 @@ dialog p{color:var(--muted);margin:8px 0;font-size:0.84375rem}
   border-radius:10px;overflow-wrap:anywhere;user-select:text;font-size:0.8125rem;
 }
 
-#lightbox{max-width:none;width:96vw;height:94vh;padding:0;overflow:hidden}
+#lightbox{max-width:none;width:96vw;height:94vh;padding:0;overflow:hidden;position:fixed}
 #lightbox[open]{display:flex;flex-direction:column}
 #lightbox .light-header{
-  display:flex;justify-content:space-between;align-items:center;
+  display:flex;flex-direction:column;align-items:stretch;
   padding:10px 16px;border-bottom:1px solid var(--line);gap:10px;flex-shrink:0;
   background:var(--surface-header);backdrop-filter:blur(16px);
 }
 .light-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.9375rem}
 .light-toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.light-title-row{display:flex;align-items:center;gap:8px;min-width:0}
+.light-title-row .light-title{flex:1}
+.light-title-row button{white-space:nowrap;flex:none;padding:5px 9px;font-size:0.8125rem;border-radius:8px}
+#lightbox .light-toolbar{flex-wrap:nowrap;justify-content:space-between;min-width:0}
+.light-primary{display:flex;align-items:center;gap:6px;min-width:0;flex:1;overflow-x:auto;scrollbar-width:thin}
+.light-primary>*{flex:none;white-space:nowrap}
+.light-more{position:relative;flex:none;white-space:nowrap}
+.light-more summary{cursor:pointer;list-style:none;padding:5px 9px;font-size:0.8125rem;border:1px solid var(--line);border-radius:8px;background:var(--panel-2)}
+.light-more summary::-webkit-details-marker{display:none}
+.light-more summary::after{content:' ▾'}
+.light-more-panel{position:absolute;top:calc(100% + 6px);right:0;min-width:180px;display:grid;gap:6px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--panel-solid);box-shadow:var(--shadow-lg);z-index:5}
+.light-more-panel button,.light-more-panel select{width:100%;text-align:start}
+.light-more-panel{max-height:min(65vh,480px);overflow:auto}
+#lightbox .light-header{position:relative;z-index:2}
+#lightbox .light-footer .page-controls{flex:none;white-space:nowrap}
+#lightPosition{white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
+.light-meta{flex:1;min-width:0;display:grid;gap:2px}
+#lightbox .light-info,#lightPath{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lightPath{font-size:0.75rem;color:var(--muted)}
+#lightbox.fullscreen-view{inset:0;margin:0;width:100vw;height:100vh;max-height:none;border:0;border-radius:0;box-shadow:none}
+#lightbox.fullscreen-view .light-header,#lightbox.fullscreen-view .light-footer{position:absolute;left:0;right:0;z-index:3;opacity:0;transition:opacity .15s}
+#lightbox.fullscreen-view .light-header{top:0}
+#lightbox.fullscreen-view .light-footer{bottom:0}
+#lightbox.fullscreen-view .light-header:hover,#lightbox.fullscreen-view .light-header:focus-within,#lightbox.fullscreen-view .light-footer:hover,#lightbox.fullscreen-view .light-footer:focus-within{opacity:1}
+#fullscreenExit,.edge-nav,#slideHint{display:none}
+#lightbox.fullscreen-view.is-idle,#lightbox.fullscreen-view.is-idle *{cursor:none!important}
+#lightbox.fullscreen-view.is-idle #fullscreenExit{opacity:0;pointer-events:none}
+#lightbox.fullscreen-view .edge-nav{display:block;position:absolute;top:50%;transform:translateY(-50%);z-index:2;border-radius:50%;width:48px;height:48px;padding:0;font:32px/1 sans-serif;color:white;background:#101925bd;border:1px solid #ffffff50;opacity:0;pointer-events:none;transition:opacity .14s}
+#edgePrev{left:14px}#edgeNext{right:14px}
+#lightbox.fullscreen-view:not(.is-idle) .edge-nav:is(.near,:focus-visible){opacity:1;pointer-events:auto}
+#lightbox.fullscreen-view:not(.is-idle) .edge-nav.near:disabled{opacity:.35}
+#lightbox.fullscreen-view #slideHint.show{display:flex;position:absolute;bottom:12%;left:50%;transform:translateX(-50%);max-width:76%;align-items:center;gap:16px;background:#101925d9;color:#fff;padding:9px 18px;border-radius:12px;pointer-events:none;z-index:2;font-size:.85rem}
+#slideName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#slideNumber{white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
+#lightbox.fullscreen-view #fullscreenExit{display:block;position:absolute;right:12px;top:12px;z-index:4;opacity:.8}
+#lightbox.fullscreen-view .light-header:hover~#fullscreenExit,#lightbox.fullscreen-view .light-header:focus-within~#fullscreenExit{display:none}
 .light-toolbar button,.light-toolbar select{padding:5px 9px;font-size:0.8125rem;border-radius:8px}
 .tool-sep{width:1px;height:20px;background:var(--line);margin:0 2px}
 .light-stage{
@@ -630,6 +702,67 @@ dialog p{color:var(--muted);margin:8px 0;font-size:0.84375rem}
 }
 .light-info{color:var(--muted);font-size:0.75rem;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 
+#compareDialog{width:96vw;height:94vh;max-width:none;padding:0;overflow:hidden}
+#compareDialog[open]{display:flex;flex-direction:column}
+.compare-header{display:flex;gap:8px;align-items:center;padding:10px 16px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.compare-header strong{margin-right:auto}
+.compare-header button{white-space:nowrap}
+#compareDialog.fullscreen-view{inset:0;margin:0;width:100vw;height:100vh;max-height:none;border:0;border-radius:0}
+.compare-header button{padding:5px 9px;font-size:.81rem}
+#compareDivider{position:relative;cursor:col-resize;touch-action:none;background:var(--panel-2)}
+#compareDivider:after{content:'';position:absolute;top:calc(50% - 24px);left:4px;width:3px;height:48px;border-radius:4px;background:var(--muted)}
+#compareDivider:is(:hover,:focus-visible,.dragging):after{background:var(--accent)}
+.compare-pane{container-type:inline-size}
+@container (max-width:390px){.compare-pick{flex-wrap:wrap}.compare-pick .compare-range{order:5;flex:1 0 100%}.compare-pick button{padding-inline:4px}}
+.compare-content{display:grid;grid-template-columns:minmax(0,var(--left-pane,calc(50% - 6px))) 12px minmax(0,1fr);gap:0;flex:1;min-height:0;background:var(--line)}
+.compare-pane{min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--panel-solid);border:2px solid transparent}
+.compare-pane.is-active{border-color:var(--accent-border)}
+.compare-pick{display:flex;gap:5px;padding:8px;align-items:center}
+.compare-pick select{flex:1;min-width:0;width:0}
+.compare-pick .compare-range{flex:0 1 8.3em;width:auto;min-width:5em}
+.compare-pick .compare-range[hidden]{display:none}
+.compare-pick button[aria-pressed="true"]{background:var(--accent);color:var(--panel-solid)}
+.compare-pick button{flex:none;padding:5px 8px}
+.compare-image-stage{flex:1;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none}
+.compare-image-stage img{max-width:none;max-height:none;flex:none;transform-origin:center;pointer-events:none}
+.compare-caption{min-width:0;display:flex;gap:8px;align-items:center;font-size:.75rem;color:var(--muted);padding:8px}.compare-caption-path{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.compare-scale{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.compare-pick .compare-browse{display:flex;align-items:center;justify-content:center;min-width:0;flex:1;gap:6px;padding:3px 6px}
+.compare-browse[hidden],.compare-pick select[hidden]{display:none}
+.compare-browse img{width:30px;height:30px;object-fit:contain;border-radius:4px}
+.compare-browse span,.chooser-card span,.chooser-card small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#compareChooser{width:min(1060px,94vw);max-width:none;height:min(800px,91vh);max-height:94vh;padding:16px;overflow:hidden}
+#compareChooser[open]{display:flex;flex-direction:column;gap:12px}
+.chooser-bar,.chooser-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chooser-bar h2,.chooser-bar small{margin:0 auto 0 0}
+.chooser-filter select{flex:2 1 150px;min-width:0}
+.chooser-filter input{flex:1 1 165px;min-width:0}
+#chooserGrid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));align-content:start;gap:10px;padding:4px}
+.chooser-card{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0;padding:6px;text-align:left;position:relative}
+.chooser-card img{width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:6px}
+.chooser-card small,.chooser-bar small{color:var(--muted)}
+.chooser-card[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:1px}
+.chooser-card[aria-pressed="true"]::after{content:"✓";position:absolute;top:10px;right:10px;border-radius:50%;padding:2px 6px;background:var(--accent);color:var(--panel-solid)}
+@media(max-width:720px){
+  #compareChooser{padding:10px;gap:6px}
+  #chooserGrid{grid-template-columns:repeat(auto-fill,minmax(114px,1fr))}
+  .chooser-bar button,.chooser-bar select{padding:4px 8px}
+}
+#pinManagerDialog{max-width:min(720px,94vw);width:650px}
+.pin-manager-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.pin-manager-list{max-height:50vh;overflow:auto;container-type:inline-size}
+.pin-preview{width:46px;height:46px;border-radius:6px;overflow:hidden}
+.pin-manager-row button{padding:5px 8px;font-size:.8rem;white-space:nowrap}
+.pin-manager-row{display:grid;grid-template-columns:46px minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.pin-manager-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pin-manager-row small{display:block;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pin-directory{direction:rtl;text-align:left}
+.pin-preview.checker{display:grid;place-items:center;color:var(--muted)}
+.pin-preview img{width:100%;height:100%;object-fit:contain;min-width:0;min-height:0}
+@container (max-width:520px){
+  .pin-manager-row{grid-template-columns:auto 1fr auto}
+  .pin-manager-row span{grid-column:2/-1}
+  .pin-manager-row button{justify-self:start}
+}
 #pdfDialog{width:96vw;height:94vh;max-width:none;padding:0;overflow:hidden}
 #pdfDialog[open]{display:flex;flex-direction:column}
 #pdfDialog .pdf-head{
@@ -682,7 +815,7 @@ dialog p{color:var(--muted);margin:8px 0;font-size:0.84375rem}
   .pagination{flex-wrap:wrap;bottom:6px}
   .toolbar{gap:10px}
   .header-actions button{font-size:0.75rem}
-  .light-footer{flex-wrap:wrap}
+  #lightbox .light-footer{padding-inline:10px}
   .page-meta{font-size:0.75rem}
   .back-top{right:14px;bottom:125px}
 }
@@ -856,9 +989,11 @@ dialog p{color:var(--muted);margin:8px 0;font-size:0.84375rem}
   <div class="json-info" id="jsonInfo"></div>
   <div class="dialog-buttons">
     <button id="exportConfig" class="primary" data-i18n="exportConfig">导出设置 JSON</button>
+    <button id="exportShare" data-i18n="exportShare">导出可分享设置</button>
     <button id="importConfig" data-i18n="importConfig">导入设置 JSON</button>
     <button id="exportManifest" data-i18n="exportManifest">导出图片清单 JSON</button>
   </div>
+  <p data-i18n="shareNote"></p>
   <p data-i18n="settingsManifestNote">图片清单包含当前筛选后的全部图片及文件夹、路径、格式、大小与修改时间，涵盖所有分页。</p>
   <div class="close-row"><button id="closeSettings" data-i18n="close">关闭</button></div>
 </dialog>
@@ -866,8 +1001,13 @@ dialog p{color:var(--muted);margin:8px 0;font-size:0.84375rem}
 
 <dialog id="lightbox">
   <div class="light-header">
-    <strong id="lightTitle" class="light-title"></strong>
+    <div class="light-title-row">
+      <strong id="lightTitle" class="light-title"></strong>
+      <button id="fullscreenLight" type="button" aria-keyshortcuts="F11" aria-pressed="false">全屏</button>
+      <button id="closeLight" type="button" data-i18n="close" aria-label="关闭原图">关闭</button>
+    </div>
     <div class="light-toolbar">
+      <div class="light-primary">
       <button id="zoomOut" type="button" title="缩小 (-)">−</button>
       <button id="zoomLevel" type="button" class="quiet" title="点击重置适应窗口 (0)">适应</button>
       <button id="zoomIn" type="button" title="放大 (+)">+</button>
@@ -877,25 +1017,35 @@ dialog p{color:var(--muted);margin:8px 0;font-size:0.84375rem}
       <button id="rotateLeft" type="button" title="逆时针旋转 90°">↺</button>
       <button id="rotateRight" type="button" title="顺时针旋转 90° (R)">↻</button>
       <button id="flipH" type="button" title="水平翻转">⇄</button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <button id="pinImage" type="button" data-i18n="pinToDesktop" aria-keyshortcuts="T" title="将图片钉在桌面 (T)">📌 钉在桌面</button>
+      <button id="copyImage" type="button">复制图片</button>
+      </div>
+      <details id="lightMore" class="light-more">
+        <summary data-i18n="lightMore">更多</summary>
+        <div class="light-more-panel">
+          <button id="compareImages" type="button" data-i18n="compareImages">双图对比</button>
+          <button id="managePinsLight" type="button" data-i18n="managePins">贴图管理</button>
+          <label class="view-check"><input type="checkbox" id="keepLightTransformLight"><span data-i18n="keepLightTransform">保持缩放和位置</span></label>
+          <label for="fullscreenMode" data-i18n="fullscreenModeLabel">全屏显示模式</label>
+          <select id="fullscreenMode"><option value="fit" data-i18n="fullscreenFit">适应屏幕</option><option value="original" data-i18n="fullscreenOriginal">原始尺寸</option><option value="fill" data-i18n="fullscreenFill">填满屏幕</option></select>
       <select id="lightBg" aria-label="大图背景">
         <option value="checker" data-i18n="bgChecker">棋盘格</option>
         <option value="dark" data-i18n="bgDark">深色背景</option>
         <option value="light" data-i18n="bgLight">浅色背景</option>
       </select>
-      <span class="tool-sep" aria-hidden="true"></span>
-      <button id="pinImage" type="button" data-i18n="pinToDesktop" aria-keyshortcuts="T" title="将图片钉在桌面 (T)">📌 钉在桌面</button>
-      <button id="copyImage" type="button">复制图片</button>
       <button id="compressImage" type="button" data-i18n="compressImage" hidden>压缩副本</button>
       <button id="copyPath" type="button" data-i18n="copyPath">复制路径</button>
       <button id="reveal" type="button" data-i18n="revealFolder">打开所在文件夹</button>
-      <button id="closeLight" type="button" data-i18n="close" aria-label="关闭原图">关闭</button>
+        </div>
+      </details>
     </div>
   </div>
-  <div id="lightStage" class="light-stage checker">
+  <div id="lightStage" tabindex="-1" class="light-stage checker">
     <img id="lightImage" alt="" draggable="false">
   </div>
   <div class="light-footer">
-    <div class="light-info" id="lightInfo"></div>
+    <div class="light-meta"><div id="lightPath"></div><div class="light-info" id="lightInfo"></div></div>
     <div class="page-controls">
       <button id="slideshowBtn" type="button" aria-pressed="false" title="每 3 秒自动切换下一张">幻灯片</button>
       <button id="lightPrev" type="button" data-i18n="prevImage">上一张</button>
@@ -903,6 +1053,68 @@ dialog p{color:var(--muted);margin:8px 0;font-size:0.84375rem}
       <button id="lightNext" type="button" data-i18n="nextImage">下一张</button>
     </div>
   </div>
+  <button type="button" class="edge-nav" id="edgePrev" data-i18n-aria="prevImage">‹</button>
+  <button type="button" class="edge-nav" id="edgeNext" data-i18n-aria="nextImage">›</button>
+  <div id="slideHint" aria-live="polite"><span id="slideName"></span><span id="slideNumber"></span></div>
+  <button id="fullscreenExit" type="button" data-i18n="lightExitFullscreen" aria-keyshortcuts="Escape">退出全屏</button>
+</dialog>
+
+<dialog id="compareDialog" aria-labelledby="compareTitle">
+  <div class="compare-header">
+    <strong id="compareTitle" data-i18n="compareImages">双图对比</strong>
+    <label class="view-check"><input type="checkbox" id="compareSync" checked><span data-i18n="compareSync">同步缩放与拖动</span></label>
+    <button type="button" id="compareEqual" data-i18n="equalPanes">等宽</button>
+    <button type="button" id="compareFullscreen" aria-keyshortcuts="F11">全屏</button>
+    <button type="button" id="compareSwap" data-i18n="swapImages">互换</button>
+    <button id="compareZoomOut" type="button" title="-">−</button>
+    <button id="compareFit" type="button" data-i18n="zoomFit">适应</button>
+    <button id="compareZoomIn" type="button" title="+">+</button>
+    <button id="compareOriginal" type="button" data-i18n="actualSize">原始尺寸</button>
+    <button id="closeCompare" type="button" data-i18n="close">关闭</button>
+  </div>
+  <div class="compare-content">
+    <section class="compare-pane is-active" id="comparePane0">
+      <div class="compare-pick"><b>A</b><button id="comparePrev0" type="button" aria-label="上一张">‹</button><button type="button" class="compare-browse" id="compareBrowse0" aria-haspopup="dialog"><img alt=""><span data-i18n="compareChoose">选择图片</span>▾</button><select hidden class="compare-range" id="compareRange0" data-i18n-aria="imageRange"></select><select id="compareSelect0" aria-label="A"></select><button id="compareNext0" type="button" aria-label="下一张">›</button><button type="button" id="compareLock0" aria-pressed="false" data-i18n="lockImage">锁定</button></div>
+      <div id="compareStage0" class="compare-image-stage checker"><img id="compareImg0" draggable="false" alt=""></div>
+      <div class="compare-caption"><span id="compareCaption0" class="compare-caption-path"></span><span id="compareScale0" class="compare-scale"></span></div>
+    </section>
+    <div id="compareDivider" tabindex="0" role="separator" aria-orientation="vertical" data-i18n-title="resizePanes" data-i18n-aria="resizePanes"></div>
+    <section class="compare-pane" id="comparePane1">
+      <div class="compare-pick"><b>B</b><button id="comparePrev1" type="button" aria-label="上一张">‹</button><button type="button" class="compare-browse" id="compareBrowse1" aria-haspopup="dialog"><img alt=""><span data-i18n="compareChoose">选择图片</span>▾</button><select hidden class="compare-range" id="compareRange1" data-i18n-aria="imageRange"></select><select id="compareSelect1" aria-label="B"></select><button id="compareNext1" type="button" aria-label="下一张">›</button><button type="button" id="compareLock1" aria-pressed="false" data-i18n="lockImage">锁定</button></div>
+      <div id="compareStage1" class="compare-image-stage checker"><img id="compareImg1" draggable="false" alt=""></div>
+      <div class="compare-caption"><span id="compareCaption1" class="compare-caption-path"></span><span id="compareScale1" class="compare-scale"></span></div>
+    </section>
+  </div>
+</dialog>
+<dialog id="compareChooser" aria-labelledby="chooserTitle">
+  <div class="chooser-bar">
+    <h2 id="chooserTitle"></h2>
+    <button type="button" id="chooserClose" data-i18n="close">关闭</button>
+  </div>
+  <div class="chooser-filter">
+    <label for="chooserFolder" data-i18n="compareFolder">文件夹</label>
+    <select id="chooserFolder"></select>
+    <input type="search" id="chooserSearch" data-i18n-placeholder="compareSearch" data-i18n-aria="compareSearch" autocomplete="off">
+  </div>
+  <div id="chooserGrid"></div>
+  <div class="chooser-bar">
+    <small id="chooserCount" role="status"></small>
+    <button type="button" id="chooserPrev" data-i18n="prevPage">上一页</button>
+    <select id="chooserPage" data-i18n-aria="comparePage"></select>
+    <button type="button" id="chooserNext" data-i18n="nextPage">下一页</button>
+  </div>
+</dialog>
+<dialog id="pinManagerDialog" aria-labelledby="pinManagerTitle">
+  <h2 id="pinManagerTitle" data-i18n="managePins">贴图管理</h2>
+  <div class="pin-manager-actions">
+    <button id="arrangePins" type="button" data-i18n="arrangePins">整理贴图</button>
+    <button id="hideAllPins" type="button" data-i18n="hideAllPins">全部隐藏</button>
+    <button id="showAllPins" type="button" data-i18n="showAllPins">全部恢复</button>
+    <button id="closeAllPins" type="button" data-i18n="closeAllPins">全部关闭</button>
+  </div>
+  <div id="pinArrangeStatus" role="status"></div>
+  <div id="pinManagerList" class="pin-manager-list"></div>
+  <div class="close-row"><button id="closePinManager" type="button" data-i18n="close">关闭</button></div>
 </dialog>
 
 <button id="backTop" class="back-top hidden" data-i18n="backTop" aria-label="返回顶部">返回顶部</button>
@@ -980,9 +1192,17 @@ dialog p{color:var(--muted);margin:8px 0;font-size:0.84375rem}
 </dialog>
 
 <dialog id="viewSettingsDialog" aria-labelledby="viewSettingsTitle">
-  <h2 id="viewSettingsTitle" data-i18n="viewSettingsTitle">设置</h2>
-  <fieldset class="settings-group">
-    <legend data-i18n="settingsDisplayGroup">显示</legend>
+  <div class="settings-heading">
+    <h2 id="viewSettingsTitle" data-i18n="viewSettingsTitle">设置</h2>
+    <button type="button" id="closeViewSettings" data-i18n="close">关闭</button>
+  </div>
+  <div role="tablist" aria-labelledby="viewSettingsTitle">
+    <button type="button" role="tab" id="settings-display-tab" aria-controls="settings-display" aria-selected="true" tabindex="0" data-i18n="settingsDisplayGroup">显示</button>
+    <button type="button" role="tab" id="settings-viewerBehavior-tab" aria-controls="settings-viewerBehavior" aria-selected="false" tabindex="-1" data-i18n="viewerBehavior">浏览行为</button>
+    <button type="button" role="tab" id="settings-pins-tab" aria-controls="settings-pins" aria-selected="false" tabindex="-1" data-i18n="settingsPinGroup">桌面贴图</button>
+    <button type="button" role="tab" id="settings-shortcutsGroup-tab" aria-controls="settings-shortcutsGroup" aria-selected="false" tabindex="-1" data-i18n="shortcutsGroup">快捷键</button>
+  </div>
+  <section role="tabpanel" id="settings-display" aria-labelledby="settings-display-tab">
     <div class="view-options">
       <div class="control">
         <label for="interfaceTextSize" data-i18n="uiTextSizeLabel">界面字号</label>
@@ -1038,21 +1258,30 @@ dialog p{color:var(--muted);margin:8px 0;font-size:0.84375rem}
         </select>
       </div>
     </div>
-  </fieldset>
-  <fieldset class="settings-group">
-    <legend data-i18n="settingsPinGroup">桌面贴图</legend>
+  </section>
+  <section role="tabpanel" id="settings-viewerBehavior" aria-labelledby="settings-viewerBehavior-tab" hidden>
+    <div class="control">
+      <label for="comparePicker" data-i18n="comparePickerMode">对比选图方式</label>
+      <select id="comparePicker">
+        <option value="thumbnails" data-i18n="compareVisual">缩略图和文件夹</option>
+        <option value="list" data-i18n="compareClassic">文件名下拉列表（原版）</option>
+      </select>
+    </div>
+    <label class="view-check"><input type="checkbox" id="keepLightTransformSetting"><span data-i18n="keepLightTransform">保持缩放和位置</span></label>
+    <label class="view-check"><input type="checkbox" id="autoRefresh"><span data-i18n="autoRefresh">自动刷新当前目录</span></label>
+  </section>
+  <section role="tabpanel" id="settings-pins" aria-labelledby="settings-pins-tab" hidden>
     <label class="view-check"><input type="checkbox" id="pinBorder"><span data-i18n="pinBorderLabel">新贴图显示边框</span></label>
-  </fieldset>
-  <fieldset class="settings-group">
-    <legend data-i18n="shortcutsGroup">快捷键</legend>
+    <button id="managePinsSettings" type="button" data-i18n="managePins">贴图管理</button>
+  </section>
+  <section role="tabpanel" id="settings-shortcutsGroup" aria-labelledby="settings-shortcutsGroup-tab" hidden>
     <div class="view-options">
       <div class="control"><label for="shortcut-pinImage" data-i18n="shortcutPin">大图钉到桌面</label><select id="shortcut-pinImage"></select></div>
       <div class="control"><label for="shortcut-recenterImage" data-i18n="shortcutReset">大图位置复位</label><select id="shortcut-recenterImage"></select></div>
       <div class="control"><label for="shortcut-restoreSolo" data-i18n="shortcutRestore">恢复仅看前</label><select id="shortcut-restoreSolo"></select></div>
     </div>
     <div class="dialog-buttons"><button id="resetShortcuts" type="button" data-i18n="shortcutDefaults">恢复默认快捷键</button></div>
-  </fieldset>
-  <div class="close-row"><button id="closeViewSettings" data-i18n="close">关闭</button></div>
+  </section>
 </dialog>
 
 <dialog id="favoritesDialog">
@@ -1084,7 +1313,7 @@ dialog p{color:var(--muted);margin:8px 0;font-size:0.84375rem}
   <div class="close-row"><button id="closeLocation" data-i18n="close">关闭</button></div>
 </dialog>
 
-<script id="defaultLocale" type="application/json">{"appTitle":"KazeView","rootPathAria":"根文件夹完整路径","rootPathPlaceholder":"选择、拖入文件夹，或粘贴完整路径","loadPath":"读取路径","chooseFolder":"选择文件夹","themeToggleTitle":"切换界面主题","themeToggleToDark":"🌙 切换夜幕","themeToggleToLight":"☀️ 切换晨光","refresh":"重新扫描","jsonSettings":"JSON 设置","exitTool":"退出工具","sidebarTitle":"展示文件夹","sidebarHelp":"点击箭头展开，勾选含下级，Alt+点击仅选本级","collapseSidebar":"收起栏","collapseSidebarTitle":"收起左侧目录栏","expandSidebar":"☰ 目录","expandSidebarTitle":"展开左侧目录栏","folderTools":"目录操作","selectAll":"全选","selectNone":"全不选","invertSelect":"反选","expandAll":"全部展开","collapseAll":"全部收起","restoreSolo":"↩ 恢复仅看前","favoriteAdd":"☆ 收藏当前","favoriteSaved":"★ 已收藏","favoritesBtn":"常用目录","favoritesBtnCount":"常用目录 ({count})","onlyMatchingFolders":"仅显示命中目录","onlyMatchingFoldersTitle":"仅在右侧有文件搜索词时隐藏零命中目录","folderSearchPlaceholder":"查找文件夹…","folderSearchAria":"查找文件夹","clear":"清空","noFolderSelected":"尚未选择文件夹","noMatchingFolders":"没有匹配的文件夹","noHitFolders":"没有命中的目录","noPreviewableFiles":"这个目录里没有可预览的文件","sidebarResizeTitle":"拖动调整目录宽度","rootNameDefault":"图片预览","summaryIdle":"从一个文件夹开始浏览","summaryFiltered":"全部目录命中 {matches} 个 · 当前勾选显示 {total} 个","summaryAll":"{images} 张图片 · {pdfs} 个 PDF · 当前显示 {total} 个","dismissNoticeAria":"关闭提示","scanningDefault":"正在扫描…","scanningStart":"正在读取文件夹…","scanningProgress":"正在扫描 · {folders} 个文件夹 / {files} 个文件","cancelScan":"取消扫描","scanCancelled":"扫描已取消，保留之前的图片","searchLabel":"搜索文件","searchLabelTitle":"多个关键词用空格分隔，加 - 前缀排除（例如：壁纸 -草稿）","searchPlaceholder":"空格分词，-排除，Ctrl+F","searchScopeAria":"搜索范围","scopePath":"文件名和路径","scopeName":"仅文件名","previewSizeLabel":"预览大小","previewSizeTitle":"Ctrl+滚轮或 Ctrl++ / Ctrl+- 调整，Ctrl+0 恢复默认大小","previewSizeAria":"缩略图大小","sortLabel":"排序","sortPath":"文件夹 / 名称","sortName":"图片名称","sortNewest":"修改时间 · 新到旧","sortOldest":"修改时间 · 旧到新","sortLargest":"文件大小 · 大到小","sortSmallest":"文件大小 · 小到大","docPreviewLabel":"文档预览","includePDF":"显示 PDF","formatLabel":"格式","allFormats":"所有格式","viewSettings":"设置","resetFilters":"重置筛选","resetFiltersTitle":"清空文件搜索与格式筛选","emptyTitleDefault":"选一个素材文件夹","emptyTextDefault":"自动扫描根目录与所有子文件夹。可将文件夹直接拖入窗口，左侧勾选展示范围，点击图片查看原图。","emptyTitleOutside":"命中文件位于未勾选的目录","emptyTextOutside":"定位后，可勾选目录将命中的文件加入预览。","emptyTitleNoMatch":"没有符合条件的文件","emptyTitleNoFiles":"这个文件夹里没有图片或 PDF","emptyTextHintPDF":"勾选上方“显示 PDF”可查看文档，也可以调整左侧目录、搜索词或格式。","emptyTextAdjust":"调整左侧文件夹勾选、搜索词或格式筛选，或重新选择文件夹。","locateMatch":"定位到命中目录","gridAria":"图片预览网格","pageMetaRange":"第 {start}–{end} 个，共 {total} 个","pageMetaEmpty":"0 个文件","statusDefault":"设置保存在工具目录的 config.json","statusSaving":"正在保存设置…","statusSaved":"设置已自动保存 · config.json","statusSaveFailed":"设置未保存：{error}","statusPicking":"请在文件夹选择窗口中选择目录…","statusPickCancelled":"已取消选择","statusNoDirectFiles":"此文件夹没有直属文件，仅子文件夹中有文件","firstPage":"首页","prevPage":"上一页","nextPage":"下一页","lastPage":"末页","pageJumpAria":"跳转页码","footerHelpHtml":"本机只读预览 · 双击大图切换 100% · <kbd>Ctrl</kbd>+滚轮调尺寸 · 大图 <kbd>←</kbd> <kbd>→</kbd> 切换 / <kbd>Esc</kbd> 关闭","programLocation":"程序信息","backTop":"返回顶部","dropTitle":"松开以打开文件夹","dropSubtitle":"将自动扫描该目录及其子文件夹（只读预览，不修改原文件）","settingsTitle":"JSON 设置与图片清单","settingsDescHtml":"显示设置会自动写入工具目录的 <strong>config.json</strong>。可导出备份，或导入之前保存的设置。","exportConfig":"导出设置 JSON","importConfig":"导入设置 JSON","exportManifest":"导出图片清单 JSON","settingsManifestNote":"图片清单包含当前筛选后的全部图片及文件夹、路径、格式、大小与修改时间，涵盖所有分页。","close":"关闭","jsonInfoCurrent":"当前根目录：{root}\n设置：{size} px / 每页 {pageSize} 个","jsonInfoEmpty":"尚未选择根目录。可以先导入之前的 config.json。","zoomOutTitle":"缩小 (-)","zoomFit":"适应","zoomFitTitle":"点击重置适应窗口 (0)","zoomInTitle":"放大 (+)","actualSize":"原始尺寸","fitWindow":"适应窗口","recenter":"位置复位","recenterTitle":"将图片移回中央，保留缩放和旋转","rotateLeftTitle":"逆时针旋转 90°","rotateRightTitle":"顺时针旋转 90° (R)","flipHTitle":"水平翻转","lightBgAria":"大图背景","bgChecker":"棋盘格","bgCheckerLong":"透明棋盘格","bgDark":"深色背景","bgLight":"浅色背景","bgDarkShort":"深色","bgLightShort":"浅色","copyImage":"复制图片","copyImageScaled":"缩小后复制","copyImageScaledTitle":"复制为 {w} × {h} 像素","copiedImage":"已复制图片","copiedImageScaled":"已复制缩小后的图片 · {w} × {h}","copyImageFailed":"无法复制图片：{error}","copyPath":"复制路径","copied":"已复制","copyPathFailed":"无法复制路径：{error}","revealFolder":"打开所在文件夹","revealFailed":"无法打开所在文件夹：{error}","locateShort":"定位","slideshow":"幻灯片","slideshowPause":"暂停播放","slideshowTitle":"每 3 秒自动切换下一张","prevImage":"上一张","nextImage":"下一张","imageLoadFailed":"浏览器无法显示此图片（格式不支持、图片损坏或文件已变化）。可点击“打开所在文件夹”查看源文件。","cardLoadFailed":"无法预览\n点击查看详情或打开文件夹","loading":"加载中","cannotDisplay":"无法显示","rootFolder":"根目录","folderTooltip":"{name}\n此目录 {direct} 个文件，含下级 {total} 个文件","soloBranch":"仅看","soloDirect":"本级","soloRestore":"还原","soloBranchTitle":"仅展示此文件夹（含下级）","soloDirectTitle":"仅展示此文件夹直属文件，不含下级（Alt+点击复选框）","soloRestoreTitle":"恢复仅看前的勾选（Ctrl+Z）","folderHitsTitle":"符合当前文件搜索和格式条件：{count} 个（含下级，不受目录勾选影响）","pdfClose":"关闭 PDF","pdfPageLabel":"页码","pdfZoomLabel":"缩放","pdfFitWidth":"适应宽度","pdfPasswordTitle":"PDF 密码","pdfUnlock":"解锁预览","cancel":"取消","pdfThumbLoading":"PDF 首页加载中…","pdfNeedPassword":"需要密码","pdfNeedPasswordFull":"需要密码，点击 PDF 解锁","pdfBroken":"无法预览，PDF 可能已损坏或文件已变化","pdfPagesShort":"{n} 页","pdfPagesTotal":"共 {n} 页","pdfRendering":"正在渲染…","pdfReading":"正在读取 PDF…","pdfPasswordWrong":"密码不正确，请重新输入。","pdfPasswordPrompt":"这个 PDF 需要密码才能预览。","pdfPathCopied":"路径已复制","pdfPathCopyFailed":"路径复制失败","viewSettingsTitle":"设置","pageSizeLabel":"每页数量","thumbFitLabel":"缩略图显示","fitContain":"完整显示","fitCover":"填满裁切","imageBgLabel":"图片背景","cardViewLabel":"卡片视图","compactMode":"纯图紧凑","compactModeTitle":"仅显示图片和文件名","themeLabel":"界面主题","themeLightName":"「晨光」浅色","themeDarkName":"「夜幕」深色","languageLabel":"界面语言","favoritesTitle":"常用目录与最近打开","favoritesDesc":"收藏当前选择的根目录，点击“打开”可切换。移除收藏或清空记录不会删除文件。","saveFavoriteView":"记住当前浏览设置","favoriteSaveSearch":"同时记住搜索词和范围","favoriteViewHint":"保存当前目录的勾选、排序和缩略图大小。打开设置时，未记住的搜索词会清空。","favoriteViewSaved":"已保存当前目录的浏览设置。","favoriteViewCleared":"已清除该目录的浏览设置。","favoriteLimit":"最多收藏 100 个目录，请先移除不用的收藏。","favoritesSection":"已收藏目录","favoritesEmpty":"尚未收藏目录。选好根目录后，点击左侧“收藏当前”。","savedViewTag":"已记住浏览设置","savedViewSearchTag":"已记住浏览设置与搜索词","clearViewBtn":"清除设置","openBtn":"打开","removeBtn":"移除","recentSection":"最近打开","clearRecent":"清空记录","recentEmpty":"暂无最近打开的目录记录。","locationTitle":"程序信息","versionLabel":"版本 {version}","builtAtLabel":" · 构建于 {date}","programPathLabel":"程序位置","settingsPathLabel":"设置文件","warnSkipped":"扫描跳过 {count} 项（无权限或目录链接）。清单 JSON 中包含详情。","warnTiff":"TIFF 已列入清单；当前浏览器通常无法直接显示，可打开所在文件夹查看。","errPickFolder":"文件夹选择失败：{error}。也可以直接粘贴路径。","errExport":"导出失败：{error}","errImport":"导入失败：{error}","errImportNeedScan":"请先选择并扫描文件夹","errImportSize":"JSON 文件超过 5MB","errImportFormat":"请选择本工具导出的设置 JSON 或图片清单 JSON","errDropPath":"无法获取拖入文件夹的本地路径，请使用“选择文件夹”或粘贴完整路径。","errExit":"退出失败：{error}","errConnect":"工具连接失败：{error}","exitedMessage":"工具已退出，可以关闭此窗口。下次双击“KazeView.exe”即可继续。","pinShort":"📌 钉住","pinToDesktop":"📌 钉在桌面","pinToDesktopTitle":"将图片置顶悬浮在桌面上（滚轮缩放 / Ctrl+滚轮调透明 / 双击或 Esc 关闭）","pinLimitReached":"最多同时钉住 10 张桌面贴图，请先关闭一些贴图。","pinFailed":"无法钉在桌面：{error}","pinLightTitle":"将图片钉在桌面","pinBorderLabel":"新贴图显示边框","footerPinHtml":" · <kbd>{key}</kbd> 钉图","thumbQualityLabel":"缩略图画质","thumbQualityOriginal":"原图清晰优先","thumbQualityEfficient":"高分辨率省内存","thumbQualityBadge":"缩略图模式","settingsDisplayGroup":"显示","settingsPinGroup":"桌面贴图","uiTextSizeLabel":"界面字号","uiTextStandard":"标准","uiTextLarge":"大","uiTextExtra":"特大","shortcutsGroup":"快捷键","shortcutPin":"大图钉到桌面","shortcutReset":"大图位置复位","shortcutRestore":"恢复仅看前","shortcutDisabled":"关闭快捷键","shortcutDefaults":"恢复默认快捷键","compressImage":"压缩副本","compressTitle":"压缩图片副本","compressQuality":"画质","compressHigh":"90 · 推荐","compressMaximum":"95 · 更清晰","compressSmall":"82 · 更小","compressDescription":"副本保留原分辨率。转换格式后，文件体积可能变化。","compressWorking":"正在压缩…","compressSave":"保存副本","compressResult":"原图 {before} → 副本 {after}，节省 {percent}%","compressAnimated":"这个功能支持静态图片。","compressTooLarge":"这张图太大，超过当前压缩工具的处理上限。","compressFailed":"无法压缩图片：{error}","compressSaveFailed":"无法保存副本：{error}","compressSaved":"压缩副本已保存：{name}","compressExists":"同名文件已存在，请选择不同的名称。","compressFormat":"保存格式","compressPng":"PNG 保留透明度。原图是 PNG 时，只保存更小的无损副本。","compressJpeg":"JPG 适合照片和头像，透明区域会填为白色。","compressGif":"GIF 为单帧图片，最多 256 色，只支持全透明或不透明。","compressWebp":"WebP 支持有损压缩和透明背景。","compressNotSmaller":"原图 {before} → 副本 {after}。选择的格式仍可保存。","compressOutputTooLarge":"副本超过 64 MB，请尝试其他格式或较低画质。","compressPngUnchanged":"此 PNG 未能进一步无损缩小。若必须使用 PNG，可以保留原文件。","authorLabel":"作者：{author}"}</script>
+<script id="defaultLocale" type="application/json">{"appTitle":"KazeView","rootPathAria":"根文件夹完整路径","rootPathPlaceholder":"选择、拖入文件夹，或粘贴完整路径","loadPath":"读取路径","chooseFolder":"选择文件夹","themeToggleTitle":"切换界面主题","themeToggleToDark":"🌙 切换夜幕","themeToggleToLight":"☀️ 切换晨光","refresh":"重新扫描","jsonSettings":"JSON 设置","exitTool":"退出工具","sidebarTitle":"展示文件夹","sidebarHelp":"点击箭头展开，勾选含下级，Alt+点击仅选本级","collapseSidebar":"收起栏","collapseSidebarTitle":"收起左侧目录栏","expandSidebar":"☰ 目录","expandSidebarTitle":"展开左侧目录栏","folderTools":"目录操作","selectAll":"全选","selectNone":"全不选","invertSelect":"反选","expandAll":"全部展开","collapseAll":"全部收起","restoreSolo":"↩ 恢复仅看前","favoriteAdd":"☆ 收藏当前","favoriteSaved":"★ 已收藏","favoritesBtn":"常用目录","favoritesBtnCount":"常用目录 ({count})","onlyMatchingFolders":"仅显示命中目录","onlyMatchingFoldersTitle":"仅在右侧有文件搜索词时隐藏零命中目录","folderSearchPlaceholder":"查找文件夹…","folderSearchAria":"查找文件夹","clear":"清空","noFolderSelected":"尚未选择文件夹","noMatchingFolders":"没有匹配的文件夹","noHitFolders":"没有命中的目录","noPreviewableFiles":"这个目录里没有可预览的文件","sidebarResizeTitle":"拖动调整目录宽度","rootNameDefault":"图片预览","summaryIdle":"从一个文件夹开始浏览","summaryFiltered":"全部目录命中 {matches} 个 · 当前勾选显示 {total} 个","summaryAll":"{images} 张图片 · {pdfs} 个 PDF · 当前显示 {total} 个","dismissNoticeAria":"关闭提示","scanningDefault":"正在扫描…","scanningStart":"正在读取文件夹…","scanningProgress":"正在扫描 · {folders} 个文件夹 / {files} 个文件","cancelScan":"取消扫描","scanCancelled":"扫描已取消，保留之前的图片","searchLabel":"搜索文件","searchLabelTitle":"多个关键词用空格分隔，加 - 前缀排除（例如：壁纸 -草稿）","searchPlaceholder":"空格分词，-排除，Ctrl+F","searchScopeAria":"搜索范围","scopePath":"文件名和路径","scopeName":"仅文件名","previewSizeLabel":"预览大小","previewSizeTitle":"Ctrl+滚轮或 Ctrl++ / Ctrl+- 调整，Ctrl+0 恢复默认大小","previewSizeAria":"缩略图大小","sortLabel":"排序","sortPath":"文件夹 / 名称","sortName":"图片名称","sortNewest":"修改时间 · 新到旧","sortOldest":"修改时间 · 旧到新","sortLargest":"文件大小 · 大到小","sortSmallest":"文件大小 · 小到大","docPreviewLabel":"文档预览","includePDF":"显示 PDF","formatLabel":"格式","allFormats":"所有格式","viewSettings":"设置","resetFilters":"重置筛选","resetFiltersTitle":"清空文件搜索与格式筛选","emptyTitleDefault":"选一个素材文件夹","emptyTextDefault":"自动扫描根目录与所有子文件夹。可将文件夹直接拖入窗口，左侧勾选展示范围，点击图片查看原图。","emptyTitleOutside":"命中文件位于未勾选的目录","emptyTextOutside":"定位后，可勾选目录将命中的文件加入预览。","emptyTitleNoMatch":"没有符合条件的文件","emptyTitleNoFiles":"这个文件夹里没有图片或 PDF","emptyTextHintPDF":"勾选上方“显示 PDF”可查看文档，也可以调整左侧目录、搜索词或格式。","emptyTextAdjust":"调整左侧文件夹勾选、搜索词或格式筛选，或重新选择文件夹。","locateMatch":"定位到命中目录","gridAria":"图片预览网格","pageMetaRange":"第 {start}–{end} 个，共 {total} 个","pageMetaEmpty":"0 个文件","statusDefault":"设置保存在工具目录的 config.json","statusSaving":"正在保存设置…","statusSaved":"设置已自动保存 · config.json","statusSaveFailed":"设置未保存：{error}","statusPicking":"请在文件夹选择窗口中选择目录…","statusPickCancelled":"已取消选择","statusNoDirectFiles":"此文件夹没有直属文件，仅子文件夹中有文件","firstPage":"首页","prevPage":"上一页","nextPage":"下一页","lastPage":"末页","pageJumpAria":"跳转页码","footerHelpHtml":"本机只读预览 · 双击大图切换 100% · <kbd>Ctrl</kbd>+滚轮调尺寸 · 大图 <kbd>←</kbd> <kbd>→</kbd> 切换 / <kbd>Esc</kbd> 关闭","programLocation":"程序信息","backTop":"返回顶部","dropTitle":"松开以打开文件夹","dropSubtitle":"将自动扫描该目录及其子文件夹（只读预览，不修改原文件）","settingsTitle":"JSON 设置与图片清单","settingsDescHtml":"显示设置会自动写入工具目录的 <strong>config.json</strong>。可导出备份，或导入之前保存的设置。","exportShare":"导出可分享设置","shareNote":"可分享设置只含显示、浏览和快捷键偏好。普通备份和图片清单可能包含本机路径，请勿直接公开。","exportConfig":"导出设置 JSON","importConfig":"导入设置 JSON","exportManifest":"导出图片清单 JSON","settingsManifestNote":"图片清单包含当前筛选后的全部图片及文件夹、路径、格式、大小与修改时间，涵盖所有分页。","close":"关闭","jsonInfoCurrent":"当前根目录：{root}\n设置：{size} px / 每页 {pageSize} 个","jsonInfoEmpty":"尚未选择根目录。可以先导入之前的 config.json。","zoomOutTitle":"缩小 (-)","zoomFit":"适应","zoomFitTitle":"点击重置适应窗口 (0)","zoomInTitle":"放大 (+)","actualSize":"原始尺寸","fitWindow":"适应窗口","recenter":"位置复位","recenterTitle":"将图片移回中央，保留缩放和旋转","rotateLeftTitle":"逆时针旋转 90°","rotateRightTitle":"顺时针旋转 90° (R)","flipHTitle":"水平翻转","lightBgAria":"大图背景","bgChecker":"棋盘格","bgCheckerLong":"透明棋盘格","bgDark":"深色背景","bgLight":"浅色背景","bgDarkShort":"深色","bgLightShort":"浅色","copyImage":"复制图片","copyImageScaled":"缩小后复制","copyImageScaledTitle":"复制为 {w} × {h} 像素","copiedImage":"已复制图片","copiedImageScaled":"已复制缩小后的图片 · {w} × {h}","copyImageFailed":"无法复制图片：{error}","copyPath":"复制路径","copied":"已复制","copyPathFailed":"无法复制路径：{error}","revealFolder":"打开所在文件夹","revealFailed":"无法打开所在文件夹：{error}","locateShort":"定位","slideshow":"幻灯片","slideshowPause":"暂停播放","slideshowTitle":"每 3 秒自动切换下一张","prevImage":"上一张","nextImage":"下一张","imageLoadFailed":"浏览器无法显示此图片（格式不支持、图片损坏或文件已变化）。可点击“打开所在文件夹”查看源文件。","cardLoadFailed":"无法预览\n点击查看详情或打开文件夹","loading":"加载中","cannotDisplay":"无法显示","rootFolder":"根目录","folderTooltip":"{name}\n此目录 {direct} 个文件，含下级 {total} 个文件","soloBranch":"仅看","soloDirect":"本级","soloRestore":"还原","soloBranchTitle":"仅展示此文件夹（含下级）","soloDirectTitle":"仅展示此文件夹直属文件，不含下级（Alt+点击复选框）","soloRestoreTitle":"恢复仅看前的勾选（Ctrl+Z）","folderHitsTitle":"符合当前文件搜索和格式条件：{count} 个（含下级，不受目录勾选影响）","pdfClose":"关闭 PDF","pdfPageLabel":"页码","pdfZoomLabel":"缩放","pdfFitWidth":"适应宽度","pdfPasswordTitle":"PDF 密码","pdfUnlock":"解锁预览","cancel":"取消","pdfThumbLoading":"PDF 首页加载中…","pdfNeedPassword":"需要密码","pdfNeedPasswordFull":"需要密码，点击 PDF 解锁","pdfBroken":"无法预览，PDF 可能已损坏或文件已变化","pdfPagesShort":"{n} 页","pdfPagesTotal":"共 {n} 页","pdfRendering":"正在渲染…","pdfReading":"正在读取 PDF…","pdfPasswordWrong":"密码不正确，请重新输入。","pdfPasswordPrompt":"这个 PDF 需要密码才能预览。","pdfPathCopied":"路径已复制","pdfPathCopyFailed":"路径复制失败","viewSettingsTitle":"设置","pageSizeLabel":"每页数量","thumbFitLabel":"缩略图显示","fitContain":"完整显示","fitCover":"填满裁切","imageBgLabel":"图片背景","cardViewLabel":"卡片视图","compactMode":"纯图紧凑","compactModeTitle":"仅显示图片和文件名","themeLabel":"界面主题","themeLightName":"「晨光」浅色","themeDarkName":"「夜幕」深色","languageLabel":"界面语言","favoritesTitle":"常用目录与最近打开","favoritesDesc":"收藏当前选择的根目录，点击“打开”可切换。移除收藏或清空记录不会删除文件。","saveFavoriteView":"记住当前浏览设置","favoriteSaveSearch":"同时记住搜索词和范围","favoriteViewHint":"保存当前目录的勾选、排序和缩略图大小。打开设置时，未记住的搜索词会清空。","favoriteViewSaved":"已保存当前目录的浏览设置。","favoriteViewCleared":"已清除该目录的浏览设置。","favoriteLimit":"最多收藏 100 个目录，请先移除不用的收藏。","favoritesSection":"已收藏目录","favoritesEmpty":"尚未收藏目录。选好根目录后，点击左侧“收藏当前”。","savedViewTag":"已记住浏览设置","savedViewSearchTag":"已记住浏览设置与搜索词","clearViewBtn":"清除设置","openBtn":"打开","removeBtn":"移除","recentSection":"最近打开","clearRecent":"清空记录","recentEmpty":"暂无最近打开的目录记录。","locationTitle":"程序信息","versionLabel":"版本 {version}","builtAtLabel":" · 构建于 {date}","programPathLabel":"程序位置","settingsPathLabel":"设置文件","warnSkipped":"扫描跳过 {count} 项（无权限或目录链接）。清单 JSON 中包含详情。","warnTiff":"TIFF 已列入清单；当前浏览器通常无法直接显示，可打开所在文件夹查看。","errPickFolder":"文件夹选择失败：{error}。也可以直接粘贴路径。","errExport":"导出失败：{error}","errImport":"导入失败：{error}","errImportNeedScan":"请先选择并扫描文件夹","errImportSize":"JSON 文件超过 5MB","errImportFormat":"请选择本工具导出的设置 JSON 或图片清单 JSON","errDropPath":"无法获取拖入文件夹的本地路径，请使用“选择文件夹”或粘贴完整路径。","errExit":"退出失败：{error}","errConnect":"工具连接失败：{error}","exitedMessage":"工具已退出，可以关闭此窗口。下次双击“KazeView.exe”即可继续。","pinShort":"📌 钉住","pinToDesktop":"📌 钉在桌面","pinToDesktopTitle":"将图片置顶悬浮在桌面上（滚轮缩放 / Ctrl+滚轮调透明 / 双击或 Esc 关闭）","pinLimitReached":"最多同时钉住 10 张桌面贴图，请先关闭一些贴图。","pinFailed":"无法钉在桌面：{error}","pinLightTitle":"将图片钉在桌面","pinBorderLabel":"新贴图显示边框","footerPinHtml":" · <kbd>{key}</kbd> 钉图","thumbQualityLabel":"缩略图画质","thumbQualityOriginal":"原图清晰优先","thumbQualityEfficient":"高分辨率省内存","thumbQualityBadge":"缩略图模式","settingsDisplayGroup":"显示","settingsPinGroup":"桌面贴图","uiTextSizeLabel":"界面字号","uiTextStandard":"标准","uiTextLarge":"大","uiTextExtra":"特大","shortcutsGroup":"快捷键","shortcutPin":"大图钉到桌面","shortcutReset":"大图位置复位","shortcutRestore":"恢复仅看前","shortcutDisabled":"关闭快捷键","shortcutDefaults":"恢复默认快捷键","compressImage":"压缩副本","compressTitle":"压缩图片副本","compressQuality":"画质","compressHigh":"90 · 推荐","compressMaximum":"95 · 更清晰","compressSmall":"82 · 更小","compressDescription":"副本保留原分辨率。转换格式后，文件体积可能变化。","compressWorking":"正在压缩…","compressSave":"保存副本","compressResult":"原图 {before} → 副本 {after}，节省 {percent}%","compressAnimated":"这个功能支持静态图片。","compressTooLarge":"这张图太大，超过当前压缩工具的处理上限。","compressFailed":"无法压缩图片：{error}","compressSaveFailed":"无法保存副本：{error}","compressSaved":"压缩副本已保存：{name}","compressExists":"同名文件已存在，请选择不同的名称。","compressFormat":"保存格式","compressPng":"PNG 保留透明度。原图是 PNG 时，只保存更小的无损副本。","compressJpeg":"JPG 适合照片和头像，透明区域会填为白色。","compressGif":"GIF 为单帧图片，最多 256 色，只支持全透明或不透明。","compressWebp":"WebP 支持有损压缩和透明背景。","compressNotSmaller":"原图 {before} → 副本 {after}。选择的格式仍可保存。","compressOutputTooLarge":"副本超过 64 MB，请尝试其他格式或较低画质。","compressPngUnchanged":"此 PNG 未能进一步无损缩小。若必须使用 PNG，可以保留原文件。","authorLabel":"作者：{author}","lightMore":"更多","lightFullscreen":"全屏","lightExitFullscreen":"退出全屏","keepLightTransform":"保持缩放和位置","fullscreenModeLabel":"全屏显示模式","fullscreenFit":"适应屏幕","fullscreenOriginal":"原始尺寸","fullscreenFill":"填满屏幕","viewerBehavior":"浏览行为","autoRefresh":"自动刷新当前目录","autoRefreshUnavailable":"自动刷新不可用：{error}（仍可手动刷新）","compareImages":"双图对比","compareSync":"同步缩放与拖动","managePins":"贴图管理","hideAllPins":"全部隐藏","showAllPins":"全部恢复","closeAllPins":"全部关闭","noPins":"当前没有桌面贴图","pinVisible":"显示中","pinHidden":"已隐藏","hidePin":"隐藏","showPin":"恢复","swapImages":"互换","lockImage":"锁定","unlockImage":"解锁","comparePickerMode":"对比选图方式","compareVisual":"缩略图和文件夹","compareClassic":"文件名下拉列表（原版）","compareChoose":"选择图片","compareFolder":"文件夹","compareCurrent":"当前筛选结果","compareAll":"全部已扫描图片","compareSearch":"搜索文件名或路径","comparePage":"跳转到页","compareFailed":"预览不可用","imageRange":"选图范围","watchRetry":"自动刷新中断，正在重试（{attempt}/3）","equalPanes":"等宽","resizePanes":"拖动调整左右宽度，双击恢复等宽","arrangePins":"整理贴图","lockPosition":"锁定位置","unlockPosition":"解锁位置","pinPreviewUnavailable":"预览不可用","pinNoRoom":"空间不足，请解锁或隐藏部分贴图后重试。"}</script>
 <script src="/pdf-preview.js"></script>
 <script>
 'use strict';
@@ -1187,7 +1416,10 @@ function applyTranslations() {
   render();
   applyLightTransform();
   refreshCopyImageButton();
+  if ($('pinManagerDialog').open) refreshPinManager();
   $('slideshowBtn').textContent = L.slideTimer ? t('slideshowPause') : t('slideshow');
+  $('fullscreenLight').textContent = t($('lightbox').classList.contains('fullscreen-view') ? 'lightExitFullscreen' : 'lightFullscreen');
+  $('fullscreenLight').title = $('fullscreenLight').textContent + ' (F11)';
 }
 
 function refreshLocationDialog() {
@@ -1258,6 +1490,13 @@ function settingsSnapshot() {
   return { ...S.cfg, selectedFolders: S.data ? [...S.selected] : S.cfg.selectedFolders };
 }
 
+// Only copy explicitly supported preferences in either direction.
+function sharedPreferences(cfg) {
+  const keys = ['theme','language','interfaceTextSize','thumbnailSize','thumbnailQuality',
+    'pageSize','compactMode','sidebarWidth','fit','background','pinBorder','comparePicker',
+    'keepLightTransform','fullscreenMode','shortcuts'];
+  return Object.fromEntries(keys.filter(k=>Object.hasOwn(cfg,k)).map(k=>[k,cfg[k]]));
+}
 function exportSettingsSnapshot() {
   const settings = settingsSnapshot();
   delete settings.recentFolders;
@@ -1278,9 +1517,11 @@ function saveNow() {
     .then(() => api('/api/settings', cfg))
     .then(() => {
       if (sequence === S.savedSequence) $('status').textContent = t('statusSaved');
+      return true;
     })
     .catch(e => {
       if (sequence === S.savedSequence) $('status').textContent = t('statusSaveFailed', { error: e.message });
+      return false;
     });
   return S.saveChain;
 }
@@ -1367,6 +1608,10 @@ function applyControls() {
   }
   $('lightBg').value = S.cfg.background;
   $('pinBorder').checked = S.cfg.pinBorder === true;
+  $('keepLightTransformLight').checked = $('keepLightTransformSetting').checked = S.cfg.keepLightTransform === true;
+  $('comparePicker').value = S.cfg.comparePicker || 'thumbnails';
+  $('fullscreenMode').value = S.cfg.fullscreenMode || 'fit';
+  $('autoRefresh').checked = S.cfg.autoRefresh === true;
   $('thumbnailQuality').value = S.cfg.thumbnailQuality === 'efficient' ? 'efficient' : 'original';
   $('sizeValue').textContent = S.cfg.thumbnailSize;
   document.documentElement.style.setProperty('--thumb', S.cfg.thumbnailSize + 'px');
@@ -1404,7 +1649,8 @@ function restoreBrowseScroll(position) {
   window.scrollBy(0, card.getBoundingClientRect().top - top - position.offset);
 }
 
-async function scan(root, restore = false, favoriteView = null, browsePosition = null) {
+async function scan(root, restore = false, favoriteView = null, browsePosition = null, automatic = false) {
+  const wasAll = automatic && !S.solo && S.data && S.data.folders.filter(f => f.directCount).every(f => S.selected.has(f.id));
   const generation = ++S.generation, previousRoot = S.data?.root || S.cfg.root || '';
   setBusy(true);
   notice('');
@@ -1441,6 +1687,7 @@ async function scan(root, restore = false, favoriteView = null, browsePosition =
           }
           S.expanded = new Set([...S.expanded].filter(id => valid.has(id)));
           S.selected = new Set([...S.selected].filter(x => valid.has(x)));
+          if (same && wasAll) for (const folder of S.data.folders) if (folder.directCount) S.selected.add(folder.id);
           S.cfg.root = S.data.root;
           S.cfg.selectedFolders = [...S.selected];
           if (favoriteView) {
@@ -1766,6 +2013,7 @@ function filteredFiles(matches) {
 function render(anchorFile) {
   const matches = matchingFiles();
   S.filtered = filteredFiles(matches);
+  S.compareFiles = S.cfg.includePDF ? S.filtered.filter(f => f.extension !== '.pdf') : S.filtered;
   const total = S.filtered.length, pages = Math.max(1, Math.ceil(total / S.cfg.pageSize));
   if (anchorFile) {
     const index = S.filtered.findIndex(file => file.relative === anchorFile);
@@ -2029,31 +2277,53 @@ function getFitScale() {
   const rotated = Math.abs(L.rotate) % 180 === 90;
   const boxW = rotated ? natH : natW;
   const boxH = rotated ? natW : natH;
+  if ($('lightbox').classList.contains('fullscreen-view')) {
+    const mode = S.cfg.fullscreenMode || 'fit';
+    if (mode === 'original') return 1;
+    const ratios = [stage.clientWidth / boxW, stage.clientHeight / boxH];
+    return mode === 'fill' ? Math.max(...ratios) : Math.min(...ratios);
+  }
   return Math.min(1, (stage.clientWidth - 8) / boxW, (stage.clientHeight - 8) / boxH);
+}
+
+function isFillView() {
+  return L.mode === 'fit' && S.cfg.fullscreenMode === 'fill' && $('lightbox').classList.contains('fullscreen-view');
 }
 
 function applyLightTransform() {
   const img = $('lightImage'), stage = $('lightStage');
   const rotatedRightAngle = Math.abs(L.rotate) % 180 === 90;
-  const isCustomBox = L.mode === 'custom' || rotatedRightAngle;
+  const fullscreen = $('lightbox').classList.contains('fullscreen-view');
+  const isCustomBox = L.mode === 'custom' || rotatedRightAngle || fullscreen;
   stage.classList.toggle('custom', isCustomBox);
 
   let effectiveScale = L.scale;
   if (L.mode === 'fit') {
-    effectiveScale = rotatedRightAngle ? getFitScale() : 1;
+    effectiveScale = rotatedRightAngle || fullscreen ? getFitScale() : 1;
   }
 
-  if (L.mode === 'custom') {
+  const fill = isFillView();
+  if (fill) {
+    const width = (rotatedRightAngle ? img.naturalHeight : img.naturalWidth) * effectiveScale;
+    const height = (rotatedRightAngle ? img.naturalWidth : img.naturalHeight) * effectiveScale;
+    const limitX = Math.max(0, (width - stage.clientWidth) / 2);
+    const limitY = Math.max(0, (height - stage.clientHeight) / 2);
+    L.x = Math.max(-limitX, Math.min(limitX, L.x));
+    L.y = Math.max(-limitY, Math.min(limitY, L.y));
+  } else if (L.mode === 'fit') {
+    L.x = L.y = 0;
+  }
+  if (L.mode === 'custom' || fill) {
     img.style.transform = `translate(${L.x}px, ${L.y}px) scale(${effectiveScale * (L.flipX ? -1 : 1)}, ${effectiveScale}) rotate(${L.rotate}deg)`;
   } else {
-    const scaleX = (L.flipX ? -1 : 1) * (rotatedRightAngle ? effectiveScale : 1);
-    const scaleY = rotatedRightAngle ? effectiveScale : 1;
+    const scaleX = (L.flipX ? -1 : 1) * (rotatedRightAngle || fullscreen ? effectiveScale : 1);
+    const scaleY = rotatedRightAngle || fullscreen ? effectiveScale : 1;
     img.style.transform = `translate(0px, 0px) scale(${scaleX}, ${scaleY}) rotate(${L.rotate}deg)`;
   }
 
-  stage.classList.toggle('pannable', L.mode === 'custom');
+  stage.classList.toggle('pannable', L.mode === 'custom' || fill);
   $('actualSize').textContent = (L.mode === 'custom' && Math.abs(L.scale - 1) < 0.01) ? t('fitWindow') : t('actualSize');
-  $('zoomLevel').textContent = L.mode === 'fit' ? t('zoomFit') : Math.round(L.scale * 100) + '%';
+  $('zoomLevel').textContent = L.mode === 'fit' ? (fullscreen ? t({fit:'fullscreenFit',original:'fullscreenOriginal',fill:'fullscreenFill'}[S.cfg.fullscreenMode] || 'fullscreenFit') : t('zoomFit')) : Math.round(L.scale * 100) + '%';
   $('recenterImage').disabled = L.x === 0 && L.y === 0;
 }
 
@@ -2068,7 +2338,8 @@ function recenterLightImage() {
 }
 
 function setLightZoom(nextScale) {
-  const clamped = Math.max(0.1, Math.min(8, nextScale));
+  const maxZoom = $('lightbox').classList.contains('fullscreen-view') ? Math.max(8, getFitScale() * 4) : 8;
+  const clamped = Math.max(0.1, Math.min(maxZoom, nextScale));
   L.mode = 'custom';
   L.scale = clamped;
   applyLightTransform();
@@ -2092,6 +2363,104 @@ function preloadNeighbors(index) {
   }
 }
 
+let idleTimer, hintTimer;
+function wakeViewer(event) {
+  const box=$('lightbox');
+  clearTimeout(idleTimer);
+  box.classList.remove('is-idle');
+  const active=box.open && box.classList.contains('fullscreen-view') && !$('compareDialog').open;
+  if(event?.type!=='focusin'){
+    const near=active && event && (!event.buttons || event.target.closest('.edge-nav'));
+    $('edgePrev').classList.toggle('near',!!near && event.clientX<90);
+    $('edgeNext').classList.toggle('near',!!near && event.clientX>innerWidth-90);
+  }
+  if(active) idleTimer=setTimeout(()=>{
+    if (!L.dragging && !$('lightMore').open && !box.querySelector('button:focus-visible,select:focus-visible,summary:focus-visible') &&
+        !box.querySelector('.light-header:hover,.light-footer:hover,.edge-nav:hover,#fullscreenExit:hover')) box.classList.add('is-idle');
+  },2200);
+}
+function showSlideHint(){
+  clearTimeout(hintTimer);
+  $('slideHint').classList.remove('show');
+  if(!$('lightbox').classList.contains('fullscreen-view') || $('compareDialog').open)return;
+  $('slideName').textContent=$('lightTitle').textContent;
+  $('slideNumber').textContent=$('lightPosition').textContent;
+  $('slideHint').classList.add('show');
+  hintTimer=setTimeout(()=>$('slideHint').classList.remove('show'),1500);
+}
+for(const type of ['pointermove','pointerdown','pointerup','focusin']) $('lightbox').addEventListener(type,wakeViewer);
+$('edgePrev').onclick=()=>openLight(S.lightIndex-1);
+$('edgeNext').onclick=()=>openLight(S.lightIndex+1);
+let fullscreenPending = false;
+function renderLightFullscreen(active) {
+  $('lightbox').classList.toggle('fullscreen-view', active);
+  updateCompareFullscreen(active);
+  wakeViewer();
+  showSlideHint();
+  $('fullscreenLight').textContent = t(active ? 'lightExitFullscreen' : 'lightFullscreen');
+  $('fullscreenLight').title = $('fullscreenLight').textContent + ' (F11)';
+  $('fullscreenLight').setAttribute('aria-pressed', String(active));
+  $('lightMore').open = false;
+  if (active && $('lightbox').open && !$('pinManagerDialog').open && !$('compressDialog').open) {
+    const stage = $('compareDialog').open ? $('compareStage'+compareState.active) : $('lightStage');
+    stage.focus({preventScroll:true});
+  }
+  requestAnimationFrame(applyLightTransform);
+}
+async function setLightFullscreen(active) {
+  if (fullscreenPending || (active && !$('lightbox').open)) return;
+  fullscreenPending = true;
+  try {
+    if (window.desktopHost?.setViewerFullscreen) {
+      active = await window.desktopHost.setViewerFullscreen(active);
+    }
+    if (active && !$('lightbox').open) {
+      await window.desktopHost?.setViewerFullscreen(false);
+      active = false;
+    }
+    renderLightFullscreen(active);
+  } catch (error) {
+    showLightFeedback(error.message);
+  } finally {
+    fullscreenPending = false;
+  }
+}
+function toggleLightFullscreen() {
+  return setLightFullscreen(!$('lightbox').classList.contains('fullscreen-view'));
+}
+$('comparePicker').onchange = () => { S.cfg.comparePicker = $('comparePicker').value; queueSave(); };
+$('fullscreenMode').onchange = () => {
+  S.cfg.fullscreenMode = $('fullscreenMode').value;
+  if ($('lightbox').classList.contains('fullscreen-view')) resetLightTransform();
+  $('lightMore').open = false; queueSave();
+};
+for (const id of ['keepLightTransformLight','keepLightTransformSetting']) $(id).onchange = () => {
+  S.cfg.keepLightTransform = $(id).checked;
+  $('keepLightTransformLight').checked = $('keepLightTransformSetting').checked = S.cfg.keepLightTransform;
+  queueSave();
+};
+$('fullscreenLight').onclick = toggleLightFullscreen;
+$('fullscreenExit').onclick = () => setLightFullscreen(false);
+window.desktopHost?.onViewerFullscreenChanged?.(active => renderLightFullscreen(active && $('lightbox').open));
+$('lightMore').addEventListener('click', event => {
+  if (event.target.closest('button')) $('lightMore').open = false;
+});
+$('lightbox').addEventListener('click', event => {
+  if (!event.target.closest('#lightMore')) $('lightMore').open = false;
+});
+$('lightbox').addEventListener('cancel', event => {
+  if ($('lightMore').open) {
+    event.preventDefault();
+    $('lightMore').open = false;
+  } else if ($('lightbox').classList.contains('fullscreen-view')) {
+    event.preventDefault();
+    setLightFullscreen(false);
+  }
+});
+function setLightInfo(value) {
+  $('lightInfo').textContent = value;
+  $('lightInfo').title = value;
+}
 function closeLightbox() {
   finishLightPointer();
   stopSlideshow();
@@ -2102,9 +2471,9 @@ function closeLightbox() {
 }
 
 function openLight(index, fromSlideshow = false) {
-  if (!S.filtered.length) return;
+  if (index < 0 || index >= S.filtered.length) return;
   if (!fromSlideshow) stopSlideshow();
-  S.lightIndex = Math.max(0, Math.min(index, S.filtered.length - 1));
+  S.lightIndex = index;
   const f = S.filtered[S.lightIndex];
   if (f.extension === '.pdf') {
     closeLightbox();
@@ -2116,11 +2485,16 @@ function openLight(index, fromSlideshow = false) {
     return;
   }
 
-  $('lightTitle').textContent = f.name;
-  $('lightInfo').textContent = fullPath(f) + ' · ' + humanSize(f.size) + ' · ' + new Date(f.modified).toLocaleString(currentLang);
+  $('compareImages').disabled = !canCompare();
+  $('lightTitle').textContent = $('lightTitle').title = f.name;
+  $('lightPath').textContent = $('lightPath').title = fullPath(f);
+  setLightInfo(humanSize(f.size) + ' · ' + new Date(f.modified).toLocaleString(currentLang));
   $('lightPosition').textContent = `${S.lightIndex + 1} / ${S.filtered.length}`;
   $('lightPrev').disabled = S.lightIndex === 0;
   $('lightNext').disabled = S.lightIndex === S.filtered.length - 1;
+  $('edgePrev').disabled=$('lightPrev').disabled;
+  $('edgeNext').disabled=$('lightNext').disabled;
+  showSlideHint();
   const bg = $('lightBg').value || S.cfg.background;
   $('lightBg').value = bg;
   $('lightStage').className = 'light-stage ' + bg;
@@ -2128,7 +2502,9 @@ function openLight(index, fromSlideshow = false) {
   $('lightImage').alt = f.name;
   $('compressImage').hidden = !window.desktopHost?.saveCompressedImage || !['.jpg', '.jpeg', '.png', '.webp'].includes(f.extension);
   $('compressImage').disabled = true;
-  resetLightTransform();
+  if ($('lightbox').open && S.cfg.keepLightTransform && L.mode === 'custom') {
+    finishLightPointer(); L.rotate = 0; L.flipX = false;
+  } else resetLightTransform();
   $('lightImage').src = imageURL(f);
   refreshCopyImageButton();
   if (!$('lightbox').open) $('lightbox').showModal();
@@ -2139,7 +2515,13 @@ $('lightImage').addEventListener('load', () => {
   const img = $('lightImage'), f = S.filtered[S.lightIndex];
   if (f) {
     S.dimensions.set(f.id, [img.naturalWidth, img.naturalHeight]);
-    $('lightInfo').textContent = fullPath(f) + ` · ${img.naturalWidth} × ${img.naturalHeight} · ` + humanSize(f.size) + ' · ' + new Date(f.modified).toLocaleString(currentLang);
+    setLightInfo(`${img.naturalWidth} × ${img.naturalHeight} · ` + humanSize(f.size) + ' · ' + new Date(f.modified).toLocaleString(currentLang));
+  }
+  if (S.cfg.keepLightTransform && L.mode === 'custom') {
+    const stage = $('lightStage');
+    const bound = (a,b) => Math.max(0, (a+b)/2 - Math.min(32,a/2,b/2));
+    const x = bound(img.naturalWidth * L.scale, stage.clientWidth), y = bound(img.naturalHeight * L.scale, stage.clientHeight);
+    L.x = Math.max(-x, Math.min(x,L.x)); L.y = Math.max(-y, Math.min(y,L.y));
   }
   applyLightTransform();
   refreshCopyImageButton();
@@ -2150,11 +2532,13 @@ $('lightImage').addEventListener('error', () => {
   refreshCopyImageButton();
   $('lightImage').style.display = 'none';
   $('compressImage').disabled = true;
-  $('lightInfo').textContent = t('imageLoadFailed');
+  setLightInfo(t('imageLoadFailed'));
 });
 
 $('lightbox').addEventListener('close', () => {
   if ($('lightbox').open) return;
+  $('lightMore').open = false;
+  if ($('lightbox').classList.contains('fullscreen-view')) setLightFullscreen(false);
   stopSlideshow();
   $('lightImage').removeAttribute('src');
 });
@@ -2186,13 +2570,15 @@ $('lightBg').onchange = () => {
 };
 
 const lightStage = $('lightStage');
+new ResizeObserver(() => { if ($('lightbox').open) applyLightTransform(); }).observe(lightStage);
 
 lightStage.addEventListener('wheel', event => {
   if (!$('lightbox').open || !$('lightImage').naturalWidth || $('lightImage').style.display === 'none' || event.deltaY === 0) return;
   event.preventDefault();
   const previous = L.mode === 'fit' ? getFitScale() : L.scale;
   const factor = event.deltaY < 0 ? 1.15 : 1 / 1.15;
-  const next = Math.max(0.1, Math.min(8, previous * factor));
+  const maxZoom = $('lightbox').classList.contains('fullscreen-view') ? Math.max(8, getFitScale() * 4) : 8;
+  const next = Math.max(0.1, Math.min(maxZoom, previous * factor));
   const { left, top, width, height } = lightStage.getBoundingClientRect();
   const x = event.clientX - left - width / 2;
   const y = event.clientY - top - height / 2;
@@ -2225,7 +2611,7 @@ lightStage.addEventListener('pointerdown', event => {
 });
 
 lightStage.addEventListener('pointermove', event => {
-  if (event.pointerId !== L.pointerId || L.mode !== 'custom') return;
+  if (event.pointerId !== L.pointerId || (L.mode !== 'custom' && !isFillView())) return;
   const dx = event.clientX - L.startX;
   const dy = event.clientY - L.startY;
   if (!L.dragging) {
@@ -2243,7 +2629,7 @@ lightStage.addEventListener('pointerup', event => {
   if (event.pointerId !== L.pointerId) return;
   const close = L.pointerOnBackground && event.target === lightStage && !L.dragging;
   finishLightPointer();
-  if (close) closeLightbox();
+  if (close && !$('lightbox').classList.contains('fullscreen-view')) closeLightbox();
 });
 lightStage.addEventListener('pointercancel', event => {
   if (event.pointerId === L.pointerId) finishLightPointer();
@@ -2492,7 +2878,7 @@ $('compressSave').onclick = async () => {
 };
 
 function showLightFeedback(msg) {
-  $('lightInfo').textContent = msg;
+  setLightInfo(msg);
 }
 
 $('copyImage').onclick = async () => {
@@ -2528,7 +2914,7 @@ $('copyPath').onclick = async () => {
 async function pinFileToDesktop(file) {
   if (!file || file.extension === '.pdf' || !window.desktopHost?.pinImage) return;
   try {
-    const res = await window.desktopHost.pinImage(file.id, currentLang, S.cfg.pinBorder === true, S.cfg.interfaceTextSize);
+    const res = await window.desktopHost.pinImage(file.id, currentLang, S.cfg.pinBorder === true, S.cfg.interfaceTextSize, file.name, fullPath(file));
     if (res && !res.ok) {
       const msg = res.error === 'PIN_LIMIT' ? t('pinLimitReached') : t('pinFailed', { error: res.error || 'error' });
       if ($('lightbox').open) showLightFeedback(msg); else notice(msg);
@@ -2564,12 +2950,411 @@ document.querySelector('main').addEventListener('wheel', e => {
   changeThumbnailSize(e.deltaY < 0 ? 1 : -1);
 }, { passive: false });
 
+const compareState = {files: [], active:0, panes:[]};
+function compareView() { return {base:'fit', zoom:1, x:0, y:0}; }
+function compareGeometry(i) {
+  const pane=compareState.panes[i], img=$('compareImg'+i), stage=$('compareStage'+i);
+  if (!pane || !img.naturalWidth || !img.naturalHeight || !stage.clientWidth || !stage.clientHeight) return null;
+  const width=stage.clientWidth, height=stage.clientHeight;
+  const base=pane.view.base==='original'?1:Math.min(1,width/img.naturalWidth,height/img.naturalHeight);
+  const scale=base*pane.view.zoom;
+  const bound=(image,viewport)=>Math.max(0, (image+viewport)/2-Math.min(24,image/2,viewport/2))/viewport;
+  return {width,height,scale,boundX:bound(img.naturalWidth*scale,width),boundY:bound(img.naturalHeight*scale,height)};
+}
+function constrainCompare(i) {
+  const geom=compareGeometry(i);
+  if(!geom)return;
+  const v=compareState.panes[i].view;
+  v.x=Math.max(-geom.boundX,Math.min(geom.boundX,v.x));v.y=Math.max(-geom.boundY,Math.min(geom.boundY,v.y));
+}
+function applyComparePane(i) {
+  const pane=compareState.panes[i], img=$('compareImg'+i), geom=compareGeometry(i);
+  if(!geom)return;
+  const {width,height,scale,boundX,boundY}=geom;
+  const x=Math.max(-boundX,Math.min(boundX,pane.view.x)), y=Math.max(-boundY,Math.min(boundY,pane.view.y));
+  img.style.transform='translate('+x*width+'px, '+y*height+'px) scale('+scale+')';
+  const caption=paneFiles(i)[pane.index].relative;
+  $('compareCaption'+i).textContent=$('compareCaption'+i).title=caption;
+  $('compareScale'+i).textContent=Math.round(scale*100)+'%';
+}
+function activateCompare(i) {
+  compareState.active=i;
+  for (let n=0;n<2;n++) $('comparePane'+n).classList.toggle('is-active',n===i);
+}
+function changeCompareView(i, updater) {
+  const pane=compareState.panes[i]; if (!pane) return;
+  updater(pane.view);
+  constrainCompare(i);
+  if ($('compareSync').checked) compareState.panes[1-i].view={...pane.view};
+  applyComparePane(i); if ($('compareSync').checked) applyComparePane(1-i);
+}
+function zoomCompare(i,factor) {
+  changeCompareView(i,v=>{v.zoom=Math.max(.1,Math.min(8,v.zoom*factor));});
+}
+function usesVisualPicker(){ return S.cfg.comparePicker !== 'list'; }
+function canCompare(){
+  return S.compareFiles.length >= 2 || (usesVisualPicker() && S.data.folders[0].subtreeImageCount >= 2);
+}
+// Scope 0 follows the main grid. Other scopes are built only when needed.
+function comparisonScopes(){
+  if(compareState.scopes) return compareState.scopes;
+  const all=S.data.files.filter(file=>file.extension!=='.pdf');
+  const folders=new Map();
+  for(const file of all){
+    if(!folders.has(file.folder)) folders.set(file.folder,[]);
+    folders.get(file.folder).push(file);
+  }
+  const scopes=[{name:t('compareCurrent'),files:compareState.files},{name:t('compareAll'),files:all}];
+  for(const [folder,files] of folders) scopes.push({name:folder || S.data.folders[0].name,files});
+  return compareState.scopes=scopes;
+}
+function paneFiles(i){
+  const scope=compareState.panes[i].scope;
+  return scope ? comparisonScopes()[scope].files : compareState.files;
+}
+const chooser={side:0,page:0,items:[]};
+const chooserPageSize=36;
+function drawChooser(){
+  const grid=$('chooserGrid'), items=chooser.items, side=chooser.side;
+  const pages=Math.max(1,Math.ceil(items.length/chooserPageSize));
+  const start=chooser.page*chooserPageSize, end=Math.min(start+chooserPageSize,items.length);
+  const selected=paneFiles(side)[compareState.panes[side].index];
+  grid.replaceChildren();
+  $('chooserCount').textContent=items.length?t('pageMetaRange',{start:start+1,end,total:items.length}):t('emptyTitleNoMatch');
+  $('chooserPrev').disabled=chooser.page===0;
+  $('chooserNext').disabled=chooser.page>=pages-1;
+  $('chooserPage').value=String(chooser.page);
+  for(const {file,index} of items.slice(start,end)){
+    const card=document.createElement('button');
+    card.type='button';card.className='chooser-card';card.title=file.relative;
+    card.setAttribute('aria-pressed',String(selected.id===file.id));
+    const img=document.createElement('img');
+    img.loading='lazy';img.decoding='async';img.className='checker';img.alt='';
+    img.onerror=()=>{img.alt=t('compareFailed');};
+    img.src=imageURL(file)+'&thumbnail=512';
+    const name=document.createElement('span'), folder=document.createElement('small');
+    name.textContent=file.name;folder.textContent=file.folder || S.data.folders[0].name;
+    card.append(img,name,folder);
+    card.onclick=()=>{
+      if(compareState.locked===side)return;
+      compareState.panes[side].scope=Number($('chooserFolder').value);
+      activateCompare(side);
+      setCompareImage(side,index);
+      $('compareChooser').close();
+    };
+    grid.append(card);
+  }
+  grid.scrollTop=0;
+  grid.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:'nearest'});
+}
+function filterChooser(reveal=false){
+  const scope=comparisonScopes()[Number($('chooserFolder').value)];
+  $('chooserFolder').title=scope.name;
+  const query=$('chooserSearch').value.trim().toLowerCase();
+  chooser.items=[];
+  const selected=paneFiles(chooser.side)[compareState.panes[chooser.side].index];
+  let position=0;
+  scope.files.forEach((file,index)=>{
+    if(query && !file.relative.toLowerCase().includes(query))return;
+    if(reveal && file.id===selected.id)position=chooser.items.length;
+    chooser.items.push({file,index});
+  });
+  chooser.page=Math.floor(position/chooserPageSize);
+  const pages=Math.max(1,Math.ceil(chooser.items.length/chooserPageSize));
+  const select=$('chooserPage');select.replaceChildren();
+  for(let page=0;page<pages;page++)select.append(new Option((page+1)+' / '+pages,String(page)));
+  select.disabled=pages===1;
+  drawChooser();
+}
+function openChooser(side){
+  if(compareState.locked===side)return;
+  chooser.side=side;
+  $('chooserTitle').textContent=t('compareChoose')+' · '+(side?'B':'A');
+  const folders=$('chooserFolder'), options=document.createDocumentFragment();
+  comparisonScopes().forEach(({name,files},i)=>options.append(new Option(name+' ('+files.length+')',String(i))));
+  folders.replaceChildren(options);
+  folders.value=String(compareState.panes[side].scope);
+  $('chooserSearch').value='';
+  $('compareChooser').showModal();
+  filterChooser(true);
+  folders.focus();
+}
+$('chooserFolder').onchange=()=>filterChooser();
+$('chooserSearch').oninput=()=>filterChooser();
+$('chooserPage').onchange=()=>{chooser.page=Number($('chooserPage').value);drawChooser();};
+$('chooserPrev').onclick=()=>{chooser.page--;drawChooser();};
+$('chooserNext').onclick=()=>{chooser.page++;drawChooser();};
+$('chooserClose').onclick=()=>$('compareChooser').close();
+$('compareChooser').onclose=()=>{
+  if($('compareChooser').open)return;
+  chooser.items=[];
+  for(const id of ['chooserGrid','chooserPage','chooserFolder'])$(id).replaceChildren();
+  if($('compareDialog').open)$('compareStage'+chooser.side).focus({preventScroll:true});
+};
+const comparePageSize = 100;
+function updateComparePicker(i) {
+  const {index}=compareState.panes[i], files=paneFiles(i);
+  const range=$('compareRange'+i), picker=$('compareSelect'+i);
+  const start=Math.floor(index/comparePageSize)*comparePageSize;
+  const browse=$('compareBrowse'+i), visual=usesVisualPicker();
+  browse.hidden=!visual;
+  picker.hidden=visual;
+  if(visual){
+    const file=files[index];
+    // Reuse the full-size pane's request instead of decoding a second thumbnail on every step.
+    browse.querySelector('img').src=imageURL(file);
+    browse.title=t('compareChoose')+' · '+file.relative;
+    browse.setAttribute('aria-label',browse.title);
+  }else if (picker.dataset.start!==String(start)) {
+    const options=document.createDocumentFragment();
+    for(let n=start;n<Math.min(files.length,start+comparePageSize);n++)
+      options.append(new Option((n+1)+' · '+files[n].relative,String(n)));
+    picker.replaceChildren(options);
+    picker.dataset.start=String(start);
+  }
+  range.value=String(start);
+  picker.value=String(index); picker.title=files[index].relative;
+  const locked=compareState.locked===i;
+  browse.disabled=range.disabled=picker.disabled=locked;
+  $('comparePrev'+i).disabled=locked || index===0;
+  $('compareNext'+i).disabled=locked || index===files.length-1;
+  const lock=$('compareLock'+i);
+  lock.textContent=t(locked?'unlockImage':'lockImage');
+  lock.setAttribute('aria-pressed',String(locked));
+}
+function setCompareImage(i,index,force=false) {
+  const pane=compareState.panes[i];
+  if (!pane || !compareState.files.length || (!force && compareState.locked===i)) return;
+  const files=paneFiles(i);
+  pane.index=Math.max(0,Math.min(files.length-1,index));
+  const file=files[pane.index], img=$('compareImg'+i);
+  updateComparePicker(i);
+  $('compareCaption'+i).textContent=$('compareCaption'+i).title=file.relative;
+  $('compareScale'+i).textContent='';
+  img.alt=file.name; img.src=imageURL(file);
+}
+const divider=$('compareDivider'), compareGrid=divider.parentElement;
+let splitRatio=.5, splitPointer=null, enteredFromFullscreen=false;
+function setSplit(ratio) {
+  const available=compareGrid.clientWidth-12;
+  if(available<=0)return;
+  const min=Math.min(.5,Math.max(.2,280/available));
+  splitRatio=Math.max(min,Math.min(1-min,ratio));
+  compareGrid.style.setProperty('--left-pane',(available*splitRatio)+'px');
+  divider.setAttribute('aria-valuemin',Math.round(min*100));
+  divider.setAttribute('aria-valuemax',Math.round((1-min)*100));
+  divider.setAttribute('aria-valuenow',Math.round(splitRatio*100));
+}
+new ResizeObserver(()=>setSplit(splitRatio)).observe(compareGrid);
+divider.onpointerdown=e=>{
+  if(e.button!==0)return;
+  splitPointer=e.pointerId;divider.setPointerCapture(e.pointerId);divider.classList.add('dragging');
+};
+divider.onpointermove=e=>{
+  if(e.pointerId===splitPointer)setSplit((e.clientX-compareGrid.getBoundingClientRect().left-6)/(compareGrid.clientWidth-12));
+};
+for(const type of ['pointerup','pointercancel','lostpointercapture'])divider.addEventListener(type,()=>{
+  splitPointer=null;divider.classList.remove('dragging');
+});
+divider.ondblclick=$('compareEqual').onclick=()=>setSplit(.5);
+divider.onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight','Home','Enter'].includes(e.key))return;
+  e.preventDefault();e.stopPropagation();
+  setSplit(e.key==='ArrowLeft'?splitRatio-.05:e.key==='ArrowRight'?splitRatio+.05:.5);
+};
+function updateCompareFullscreen(active){
+  $('compareDialog').classList.toggle('fullscreen-view',active);
+  $('compareFullscreen').textContent=t(active?'lightExitFullscreen':'lightFullscreen');
+  $('compareFullscreen').setAttribute('aria-pressed',String(active));
+}
+$('compareFullscreen').onclick=toggleLightFullscreen;
+$('compareDialog').addEventListener('cancel',e=>{
+  if($('compareDialog').classList.contains('fullscreen-view')){e.preventDefault();setLightFullscreen(false);}
+});
+function openCompare() {
+  const target=S.filtered[S.lightIndex];
+  compareState.files=S.compareFiles;
+  const start=compareState.files.indexOf(target);
+  if (start<0 || !canCompare()) return;
+  stopSlideshow(); $('lightMore').open=false;
+  const single=compareState.files.length===1;
+  const next=single ? comparisonScopes()[1].files.findIndex(f=>f.id!==target.id)
+    : start===compareState.files.length-1 ? start-1 : start+1;
+  compareState.panes=[{scope:0,index:start,view:compareView()},{scope:single?1:0,index:next,view:compareView()}];
+  compareState.locked=null;
+  $('compareSync').checked=true; activateCompare(0);
+  for (let i=0;i<2;i++) {
+    const range=$('compareRange'+i), total=compareState.files.length;
+    delete $('compareSelect'+i).dataset.start;
+    range.replaceChildren(); range.hidden=usesVisualPicker() || total<=comparePageSize;
+    if(!range.hidden) for(let n=0;n<total;n+=comparePageSize)
+      range.append(new Option((n+1)+'–'+Math.min(total,n+comparePageSize),String(n)));
+    $('compareStage'+i).className='compare-image-stage '+$('lightBg').value;
+    setCompareImage(i,compareState.panes[i].index);
+  }
+  enteredFromFullscreen=$('lightbox').classList.contains('fullscreen-view');
+  updateCompareFullscreen(enteredFromFullscreen);
+  $('compareDialog').showModal();
+  setSplit(.5);wakeViewer();showSlideHint();
+  $('compareStage0').focus({preventScroll:true});
+}
+$('compareSwap').onclick=()=>{
+  compareState.panes.reverse();
+  if(compareState.locked!==null) compareState.locked=1-compareState.locked;
+  for(let i=0;i<2;i++) setCompareImage(i,compareState.panes[i].index,true);
+  activateCompare(1-compareState.active);
+};
+$('compareImages').onclick=openCompare;
+$('closeCompare').onclick=()=>$('compareDialog').close();
+$('compareDialog').addEventListener('close',()=>{
+  if ($('compareDialog').open) return;
+  if ($('lightbox').open) $('lightStage').focus({preventScroll:true});
+  if(!enteredFromFullscreen && $('lightbox').classList.contains('fullscreen-view')) setLightFullscreen(false);
+  wakeViewer();
+  for(let i=0;i<2;i++) { $('compareImg'+i).removeAttribute('src'); $('compareSelect'+i).replaceChildren(); }
+  for(let i=0;i<2;i++) $('compareRange'+i).replaceChildren();
+  for(let i=0;i<2;i++) $('compareBrowse'+i).querySelector('img').removeAttribute('src');
+  compareState.files=[]; compareState.panes=[]; compareState.scopes=null;
+});
+$('compareSync').onchange=()=>{
+  if ($('compareSync').checked) changeCompareView(compareState.active,()=>{});
+};
+$('compareZoomOut').onclick=()=>zoomCompare(compareState.active,.8);
+$('compareZoomIn').onclick=()=>zoomCompare(compareState.active,1.25);
+$('compareFit').onclick=()=>changeCompareView(compareState.active,v=>Object.assign(v,compareView()));
+$('compareOriginal').onclick=()=>changeCompareView(compareState.active,v=>Object.assign(v,compareView(),{base:'original'}));
+function handleCompareKeys(e) {
+  if(e.key==='F11'){e.preventDefault();if(!e.repeat)toggleLightFullscreen();return;}
+  if(e.key==='Escape' && $('compareDialog').classList.contains('fullscreen-view')){
+    e.preventDefault();setLightFullscreen(false);return;
+  }
+  if (e.target.matches?.('select, textarea, input:not([type=checkbox])')) return;
+  const i=compareState.locked===null ? compareState.active : 1-compareState.locked;
+  if (e.key==='ArrowLeft' || e.key==='ArrowRight') {e.preventDefault();setCompareImage(i,compareState.panes[i].index+(e.key==='ArrowRight'?1:-1));}
+  else if (e.key==='+' || e.key==='=') {e.preventDefault();zoomCompare(i,1.25);}
+  else if (e.key==='-') {e.preventDefault();zoomCompare(i,.8);}
+  else if (e.key==='0') {e.preventDefault();$('compareFit').click();}
+}
+for (let i=0;i<2;i++) {
+  const img=$('compareImg'+i), stage=$('compareStage'+i);
+  stage.tabIndex = -1;
+  img.addEventListener('load',()=>applyComparePane(i));
+  img.addEventListener('error',()=>{if($('compareDialog').open) $('compareCaption'+i).textContent=t('imageLoadFailed');});
+  $('compareLock'+i).onclick=()=>{
+    compareState.locked=compareState.locked===i ? null : i;
+    updateComparePicker(0);updateComparePicker(1);
+    const active=compareState.locked===null ? i : 1-i;
+    $('compareStage'+active).focus({preventScroll:true});
+  };
+  $('compareBrowse'+i).onclick=()=>openChooser(i);
+  $('compareRange'+i).onchange=()=>{activateCompare(i);setCompareImage(i,Number($('compareRange'+i).value));};
+  $('compareSelect'+i).onchange=()=>{activateCompare(i);setCompareImage(i,Number($('compareSelect'+i).value));};
+  $('comparePrev'+i).onclick=()=>{activateCompare(i);setCompareImage(i,compareState.panes[i].index-1);};
+  $('compareNext'+i).onclick=()=>{activateCompare(i);setCompareImage(i,compareState.panes[i].index+1);};
+  $('comparePane'+i).addEventListener('focusin',()=>activateCompare(i));
+  stage.addEventListener('wheel',e=>{if(!img.naturalWidth)return;e.preventDefault();activateCompare(i);zoomCompare(i,e.deltaY<0?1.15:1/1.15);},{passive:false});
+  let drag=null;
+  stage.addEventListener('pointerdown',e=>{
+    if(e.button!==0 || !compareState.panes[i])return;
+    stage.focus({preventScroll:true});
+    activateCompare(i); drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove',e=>{
+    if(!drag || e.pointerId!==drag.id || !stage.clientWidth || !stage.clientHeight)return;
+    const dx=(e.clientX-drag.x)/stage.clientWidth,dy=(e.clientY-drag.y)/stage.clientHeight;
+    drag.x=e.clientX;drag.y=e.clientY;
+    changeCompareView(i,v=>{v.x=Math.max(-4,Math.min(4,v.x+dx));v.y=Math.max(-4,Math.min(4,v.y+dy));});
+  });
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(event,()=>{drag=null;});
+  stage.addEventListener('dblclick',()=>{activateCompare(i);$('compareFit').click();});
+  new ResizeObserver(()=>applyComparePane(i)).observe(stage);
+}
+
+let pinManagerGeneration=0;
+function renderPinManager(pins) {
+  const list=$('pinManagerList'), focused=document.activeElement;
+  const previous=focused.closest('.pin-manager-row');
+  const index=previous ? [...list.children].indexOf(previous) : -1;
+  const action=previous ? [...previous.querySelectorAll('button')].indexOf(focused) : -1;
+  const scroll=list.scrollTop;
+  list.replaceChildren();
+  for(const id of ['hideAllPins','showAllPins','closeAllPins']) $(id).disabled=!pins.length;
+  $('arrangePins').disabled=!pins.some(p=>p.visible && !p.locked);
+  if(!pins.length){
+    list.textContent=t('noPins');
+    if(previous || focused.disabled) $('closePinManager').focus();
+    return;
+  }
+  for(const pin of pins){
+    const row=document.createElement('div');row.className='pin-manager-row';row.dataset.pinId=pin.id;
+    const label=document.createElement('span'); label.textContent=label.title=pin.name;
+    if(pin.directory){
+      const directory=document.createElement('small');directory.className='pin-directory';
+      const path=document.createElement('bdi');path.dir='ltr';path.textContent=pin.directory;
+      directory.append(path);label.append(directory);label.title=pin.directory+'\\'+pin.name;
+    }
+    const status=document.createElement('small');status.textContent=t(pin.visible?'pinVisible':'pinHidden');label.append(status);
+    const toggle=document.createElement('button');toggle.type='button';toggle.textContent=t(pin.visible?'hidePin':'showPin');toggle.onclick=()=>managePin(pin.visible?'hide':'show',pin.id);
+    const close=document.createElement('button');close.type='button';close.textContent=t('close');close.onclick=()=>managePin('close',pin.id);
+    const preview=document.createElement('div');preview.className='pin-preview checker';
+    const fallback=()=>{
+      preview.textContent=pin.name.split('.').pop().slice(0,4).toUpperCase() || '—';
+      preview.title=t('pinPreviewUnavailable');
+    };
+    if(pin.preview){
+      const img=document.createElement('img');img.alt='';img.onerror=fallback;
+      preview.append(img);img.src=pin.preview;
+    }else fallback();
+    const lock=document.createElement('button');lock.type='button';lock.textContent=t(pin.locked?'unlockPosition':'lockPosition');
+    lock.setAttribute('aria-pressed',String(pin.locked));lock.onclick=()=>managePin(pin.locked?'unlock':'lock',pin.id);
+    row.append(preview,label,lock,toggle,close);list.append(row);
+  }
+  list.scrollTop=scroll;
+  if(action>=0){
+    const row=[...list.children].find(r=>r.dataset.pinId===previous.dataset.pinId)
+      || list.children[Math.min(index,pins.length-1)];
+    row.querySelectorAll('button')[action].focus({preventScroll:true});
+  }
+}
+async function refreshPinManager() {
+  if(!$('pinManagerDialog').open || !window.desktopHost?.listPins)return;
+  const generation=++pinManagerGeneration;
+  try {const pins=await window.desktopHost.listPins();if(generation===pinManagerGeneration && $('pinManagerDialog').open)renderPinManager(pins);}
+  catch(error){$('pinManagerList').textContent=error.message;}
+}
+async function managePin(action,id=null){
+  $('pinArrangeStatus').textContent='';
+  try {
+    const result=await window.desktopHost.managePins(action,id);
+    if(action==='arrange' && result?.ok===false)$('pinArrangeStatus').textContent=t('pinNoRoom');
+    await refreshPinManager();
+  }
+  catch(error){$('pinManagerList').textContent=error.message;}
+}
+function openPinManager(){
+  if(!window.desktopHost?.listPins)return;
+  $('pinArrangeStatus').textContent='';$('lightMore').open=false;$('pinManagerDialog').showModal();refreshPinManager();
+}
+for(const id of ['managePinsLight','managePinsSettings']){
+  $(id).classList.toggle('hidden',!window.desktopHost?.listPins);$(id).onclick=openPinManager;
+}
+for(const [id,action] of [['arrangePins','arrange'],['hideAllPins','hide'],['showAllPins','show'],['closeAllPins','close']]) $(id).onclick=()=>managePin(action);
+$('closePinManager').onclick=()=>$('pinManagerDialog').close();
+window.desktopHost?.onPinsChanged?.(refreshPinManager);
+
 document.addEventListener('keydown', e => {
-  if ($('compressDialog').open) return;
+  if ($('compareChooser').open) { if(e.key==='F11') e.preventDefault(); return; }
+  if ($('compressDialog').open || $('pinManagerDialog').open) return;
+  if ($('compareDialog').open) { handleCompareKeys(e); return; }
   const tag = e.target && e.target.tagName;
   const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes(tag);
   if ($('lightbox').open) {
-    if (e.key === 'ArrowLeft') { e.preventDefault(); openLight(S.lightIndex - 1); }
+    if (e.key === 'F11') { e.preventDefault(); if (!e.repeat) toggleLightFullscreen(); }
+    else if (e.key === 'Escape' && $('lightMore').open) { e.preventDefault(); $('lightMore').open = false; }
+    else if (e.key === 'Escape' && $('lightbox').classList.contains('fullscreen-view')) { e.preventDefault(); setLightFullscreen(false); }
+    else if (typing && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); openLight(S.lightIndex - 1); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); openLight(S.lightIndex + 1); }
     else if (!typing && (e.key === '+' || e.key === '=')) { e.preventDefault(); zoomStep(1.25); }
     else if (!typing && e.key === '-') { e.preventDefault(); zoomStep(0.8); }
@@ -2629,6 +3414,9 @@ $('jsonSettings').onclick = () => {
 };
 $('closeSettings').onclick = () => $('settingsDialog').close();
 $('exportConfig').onclick = () => download('image-viewer-config.json', exportSettingsSnapshot());
+$('exportShare').onclick = () => download('kazeview-preferences.json', {
+  type:'kazeview-preferences-v1', preferences:sharedPreferences(S.cfg)
+});
 $('importConfig').onclick = () => $('importFile').click();
 $('exportManifest').onclick = () => {
   if (!S.data) {
@@ -2662,6 +3450,18 @@ $('importFile').onchange = async () => {
   try {
     if (file.size > 5 * 1024 * 1024) throw new Error(t('errImportSize'));
     const raw = JSON.parse((await file.text()).replace(/^\uFEFF/, '')), input = raw.settings || raw;
+    if (raw.type === 'kazeview-preferences-v1') {
+      const prefs=raw.preferences;
+      if(!prefs || typeof prefs!=='object' || Array.isArray(prefs))throw new Error(t('errImportFormat'));
+      const allowed=sharedPreferences(prefs);
+      if(!Object.keys(allowed).length)throw new Error(t('errImportFormat'));
+      const {config}=await api('/api/validate-settings',{...S.cfg,...allowed});
+      Object.assign(S.cfg,sharedPreferences(config));
+      applyControls();
+      $('settingsDialog').close();
+      await setLanguage(config.language);
+      return;
+    }
     if (!input || typeof input !== 'object' || Array.isArray(input) || typeof input.root !== 'string') {
       throw new Error(t('errImportFormat'));
     }
@@ -2674,6 +3474,10 @@ $('importFile').onchange = async () => {
       theme: Object.hasOwn(input, 'theme') ? value.config.theme : oldConfig.theme,
       interfaceTextSize: Object.hasOwn(input, 'interfaceTextSize') ? value.config.interfaceTextSize : oldConfig.interfaceTextSize,
       shortcuts: Object.hasOwn(input, 'shortcuts') ? value.config.shortcuts : oldConfig.shortcuts,
+      comparePicker: Object.hasOwn(input, 'comparePicker') ? value.config.comparePicker : oldConfig.comparePicker,
+      keepLightTransform: Object.hasOwn(input, 'keepLightTransform') ? value.config.keepLightTransform : oldConfig.keepLightTransform,
+      fullscreenMode: Object.hasOwn(input, 'fullscreenMode') ? value.config.fullscreenMode : oldConfig.fullscreenMode,
+      autoRefresh: Object.hasOwn(input, 'autoRefresh') ? value.config.autoRefresh : oldConfig.autoRefresh,
       language: currentLang };
     applyControls();
     $('settingsDialog').close();
@@ -2710,6 +3514,29 @@ $('choose').onclick = $('emptyChoose').onclick = choose;
 $('loadPath').onclick = () => scan($('rootPath').value);
 $('rootPath').onkeydown = e => { if (e.key === 'Enter' && !S.busy) scan($('rootPath').value); };
 $('refresh').onclick = () => scan(S.cfg.root || $('rootPath').value, true, null, S.data ? captureBrowsePosition() : null);
+let autoRefreshPollBusy = false, autoRefreshError = '', autoRefreshRetryAt = 0;
+$('autoRefresh').onchange = () => {
+  S.cfg.autoRefresh = $('autoRefresh').checked;
+  autoRefreshError = ''; autoRefreshRetryAt = 0; queueSave();
+};
+async function pollAutoRefresh() {
+  if (Date.now() < autoRefreshRetryAt || autoRefreshPollBusy || !S.cfg.autoRefresh || S.busy || !S.data || document.querySelector('dialog[open]')) return;
+  autoRefreshPollBusy = true;
+  const root = S.data.root;
+  try {
+    const changes = await api('/api/changes');
+    if (!S.cfg.autoRefresh || S.busy || S.data?.root !== root || document.querySelector('dialog[open]')) return;
+    const warning = changes.retry ? t('watchRetry',{attempt:changes.retry}) :
+      changes.error ? t('autoRefreshUnavailable',{error:changes.error}) : '';
+    if (warning !== autoRefreshError && (warning || $('noticeText').textContent === autoRefreshError)) notice(warning);
+    autoRefreshError = warning;
+    if (changes.dirty && changes.root === root && !await scan(root, true, null, captureBrowsePosition(), true)) autoRefreshRetryAt = Date.now() + 30000;
+  } catch (error) {
+    if (autoRefreshError !== error.message) notice(t('autoRefreshUnavailable', {error:error.message}));
+    autoRefreshError = error.message;
+  } finally { autoRefreshPollBusy = false; }
+}
+setInterval(pollAutoRefresh, 2500);
 $('dismissNotice').onclick = () => notice('');
 
 $('folderSearch').oninput = () => {
@@ -2843,7 +3670,31 @@ $('pinBorder').onchange = () => {
   queueSave();
 };
 $('languageSelect').onchange = () => setLanguage($('languageSelect').value);
-$('showViewSettings').onclick = () => $('viewSettingsDialog').showModal();
+const settingsTabs = [...$('viewSettingsDialog').querySelectorAll('[role=tab]')];
+function selectSettingsTab(target) {
+  for (const tab of settingsTabs) {
+    const selected = tab === target;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    $(tab.getAttribute('aria-controls')).hidden = !selected;
+  }
+  target.focus({preventScroll:true});
+}
+settingsTabs.forEach((tab, index) => {
+  tab.onclick = () => selectSettingsTab(tab);
+  tab.onkeydown = event => {
+    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    const count = settingsTabs.length;
+    const next = {ArrowLeft:(index+count-1)%count, ArrowRight:(index+1)%count, Home:0, End:count-1}[event.key];
+    if (!Number.isInteger(next)) return;
+    event.preventDefault();
+    selectSettingsTab(settingsTabs[next]);
+  };
+});
+$('showViewSettings').onclick = () => {
+  $('viewSettingsDialog').showModal();
+  selectSettingsTab(settingsTabs.find(tab => tab.tabIndex === 0));
+};
 $('closeViewSettings').onclick = () => $('viewSettingsDialog').close();
 
 $('resetFilters').onclick = () => {
@@ -2952,7 +3803,8 @@ $('cancelScan').onclick = async () => {
 
 $('exit').onclick = async () => {
   try {
-    await saveNow();
+    if(window.desktopHost?.requestClose){ window.desktopHost.requestClose(); return; }
+    if(!await saveNow())return;
     await api('/api/shutdown', {});
     document.body.replaceChildren();
     const message = document.createElement('div');
@@ -3144,9 +3996,10 @@ window.addEventListener('scroll', () => $('backTop').classList.toggle('hidden', 
 $('backTop').onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
 if (window.desktopHost) {
-  window.desktopHost.onBeforeClose(async () => {
-    try { await saveNow(); }
-    finally { window.desktopHost.finishClose(); }
+  window.desktopHost.onBeforeClose(async attempt => {
+    let saved=false;
+    try { saved=await saveNow(); }
+    finally { window.desktopHost.finishClose(attempt,saved,currentLang); }
   });
 }
 
