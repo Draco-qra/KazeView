@@ -1,6 +1,6 @@
 # KazeView · 风览
 
-**A local Windows viewer for people with folders full of reference images: recursively browse a folder, compare two images across directories, and press `T` to pin a reference on top of the desktop.**
+A local Windows image viewer with batch folder preview, side-by-side comparison across directories, and desktop pinning.
 
 By **Draco**, currently **v1.6.11**. Local and read-only, with no uploads; offline PDF preview and compressed image copies are included.
 
@@ -18,15 +18,13 @@ By **Draco**, currently **v1.6.11**. Local and read-only, with no uploads; offli
 
 > This portable build is unsigned, so Windows may show a SmartScreen prompt on first launch. Download only from this repository's Releases and verify the SHA-256 in the [v1.6.11 notes](RELEASE_NOTES.md), or build from source below.
 
-### Who it is for
+### Typical use
 
-- Artists and designers whose reference images and assets live in nested folders;
-- Anyone who wants a reference image floating above a drawing, writing, or design app;
-- People who want image browsing to stay local instead of uploading assets to a cloud service.
+When reference images and assets are stored in folders, KazeView can scan subfolders recursively, batch-preview the images, and filter them by folder or keyword. Two images from different directories can be compared side by side, or an image can be pinned above other windows. Images are read locally and are not uploaded.
 
-For opening a single image now and then, the built-in Windows viewer is enough. KazeView is for finding, comparing, and working against a whole folder of material.
+For opening a single image now and then, the built-in Windows viewer is enough.
 
-- **Find images.** Press Ctrl+F to search names or relative paths. Separate terms with spaces and use `-draft` to exclude matches. Alt+click a folder checkbox for its direct files. Ctrl+Z restores the previous selection.
+- **Batch preview and search.** After choosing a folder, images appear in a grid on the right. Press Ctrl+F to search names or relative paths. Separate terms with spaces and use `-draft` to exclude matches. Alt+click a folder checkbox for its direct files. Ctrl+Z restores the previous selection.
 - **Browse.** Open an image, use the arrow keys to navigate, scroll to zoom and drag to pan. Home recenters the image, 0 fits the window and F11 toggles full screen.
 - **Pin references.** Click **Pin** on a thumbnail or press `T` in the viewer. **Animated GIFs keep playing on the desktop.** Manage up to ten pins, lock their positions, hide them or arrange them. Pins remain available when you switch folders.
 - **Read and convert.** Enable PDFs for offline reading, zoom and password entry. Save compressed copies of static JPEG, PNG and WebP images. Lossless PNG optimization offers to save only when the result is smaller.
@@ -55,7 +53,7 @@ Choose **Export shareable settings** in JSON settings to share only display, vie
 
 ## FAQ
 
-**Why is the portable build about 151 MB?** The Electron runtime and offline PDF engine account for most of it. That is a known trade-off for a portable, offline app.
+**Why is the portable build about 151 MB?** The Electron runtime and offline PDF engine account for most of it.
 
 **Why does SmartScreen appear?** The current build is unsigned. Verify the download source and SHA-256, and do not run same-named files from unknown sources.
 
