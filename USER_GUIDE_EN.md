@@ -1,6 +1,15 @@
 # KazeView 1.6.11 user guide
 
-By Draco · [简体中文](独立版使用说明.md)
+By Draco · [简体中文](独立版使用说明.md) · [Back to README](README_EN.md)
+
+## Quick start
+
+1. Double-click `KazeView.exe`, then choose or drag in a folder of images.
+2. Select folders in the sidebar and press Ctrl+F to search by name or path. Use `-term` to exclude matches.
+3. Click an image to open it. To compare two images, choose **More → Compare two images**.
+4. Press `T` to pin a reference image on the desktop while you work in another app.
+
+Contents: [Open the app and a folder](#open-the-app-and-a-folder) · [Browse folders and thumbnails](#browse-folders-and-thumbnails) · [View a full-size image](#view-a-full-size-image) · [Pin to the desktop](#pin-to-the-desktop) · [Compress or convert a copy](#compress-or-convert-a-copy) · [Read PDFs](#read-pdfs) · [Automatic refresh](#automatic-refresh) · [Settings and backups](#settings-and-backups) · [FAQ](#faq)
 
 ## Open the app and a folder
 
@@ -115,3 +124,29 @@ In Settings → Browsing behavior, optionally enable Auto-refresh current folder
 - Use the regular settings export for a personal backup. It can include paths, saved views and search terms. It omits recent folders and window bounds. Keep backups and manifests private. For a complete transfer, close the app and copy `config.json` from the location in App Info.
 - If the file is invalid, KazeView saves the original bytes beside it as `config.json.invalid-<id>.bak` before using defaults. Close the app, keep the backup, repair a copy and replace `config.json` with the repaired file. If reading or backing up fails, writes pause. Check permissions and restart.
 - If saving fails or takes over four seconds on exit, choose **Go back** to keep working or export a backup, **Retry saving** after fixing the problem, or **Exit without saving** to leave. Previously saved changes remain on disk.
+
+## FAQ
+
+### Why does SmartScreen appear on first launch?
+
+The current portable build is unsigned. Confirm that the file came from this repository's Releases and verify the SHA-256 in the release notes. Do not run same-named files from unknown sources.
+
+### Why do I not see PDFs?
+
+PDF preview is off by default. Enable **Show PDF**, then check that the selected folders and format filter include PDFs.
+
+### Why do new images not appear immediately?
+
+Automatic refresh is off by default. Select **Rescan**, or enable auto-refresh under **Settings → Browsing behavior**. Refresh is deferred while the viewer, PDF reader, comparison, or another dialog is open.
+
+### Why can I not create another pin?
+
+Up to 10 pins can exist at once. Hidden pins still use a slot; close an unused pin in the pin manager before creating another.
+
+### Why is an exported GIF not animated?
+
+GIFs created through **Compress Copy** contain a single frame. Pin or use the original GIF file when you need animation.
+
+### Can I share my config file?
+
+Do not share the generated `config.json` directly; it may contain personal paths, favorites, and searches. Use **JSON Settings → Export shareable settings** to share preferences.

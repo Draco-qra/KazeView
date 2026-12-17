@@ -1,18 +1,30 @@
 # KazeView · 风览
 
-A local image browser and offline PDF viewer for Windows x64 by **Draco**. Source version **v1.6.11**.
+**A local Windows viewer for people with folders full of reference images: recursively browse a folder, compare two images across directories, and press `T` to pin a reference on top of the desktop.**
+
+By **Draco**, currently **v1.6.11**. Local and read-only, with no uploads; offline PDF preview and compressed image copies are included.
 
 [简体中文](README.md) · [English guide](USER_GUIDE_EN.md) · [中文使用说明](独立版使用说明.md) · [Changes](CHANGELOG.md)
 
-![Daylight theme with folder selection and search](docs/screenshots/daylight.png)
+![Compare two outfits side by side at 57% zoom with linked zoom and pan](docs/screenshots/compare-outfits.png)
 
 ## Get started
 
-[Download v1.6.11 for Windows x64](https://github.com/Draco-qra/KazeView/releases/download/v1.6.11/KazeView.exe)
+[⬇️ Download v1.6.11 for Windows x64 (about 151 MB)](https://github.com/Draco-qra/KazeView/releases/download/v1.6.11/KazeView.exe) · [All releases and checksums](https://github.com/Draco-qra/KazeView/releases)
 
-Visit [GitHub Releases](https://github.com/Draco-qra/KazeView/releases) for published Windows x64 builds. Use the checksum for the version you download. See the [v1.6.11 notes](RELEASE_NOTES.md) for upgrade and rollback steps.
+1. Put `KazeView.exe` in a writable folder and double-click it. No installation or Node.js is required.
+2. Choose a folder, or drag one into the window. KazeView scans its subfolders recursively.
+3. Select the folders to browse on the left and find images on the right. Enable **Show PDF** when needed; PDF preview is off by default.
 
-Run the portable `KazeView.exe` from a writable folder and choose a directory. KazeView scans subfolders and shows images in checked folders. PDF previews are off by default. The portable app needs no Node.js installation. This build is unsigned.
+> This portable build is unsigned, so Windows may show a SmartScreen prompt on first launch. Download only from this repository's Releases and verify the SHA-256 in the [v1.6.11 notes](RELEASE_NOTES.md), or build from source below.
+
+### Who it is for
+
+- Artists and designers whose reference images and assets live in nested folders;
+- Anyone who wants a reference image floating above a drawing, writing, or design app;
+- People who want image browsing to stay local instead of uploading assets to a cloud service.
+
+For opening a single image now and then, the built-in Windows viewer is enough. KazeView is for finding, comparing, and working against a whole folder of material.
 
 - **Find images.** Press Ctrl+F to search names or relative paths. Separate terms with spaces and use `-draft` to exclude matches. Alt+click a folder checkbox for its direct files. Ctrl+Z restores the previous selection.
 - **Browse.** Open an image, use the arrow keys to navigate, scroll to zoom and drag to pan. Home recenters the image, 0 fits the window and F11 toggles full screen.
@@ -23,9 +35,9 @@ Run the portable `KazeView.exe` from a writable folder and choose a directory. K
 
 Choose **More → Compare two images**. Lock one side as a reference and use the arrow keys to browse the other. Drag the divider or double-click to reset it. Zoom and pan are linked by default.
 
-![Compare two outfits side by side at 57% zoom with linked zoom and pan](docs/screenshots/compare-outfits.png)
-
 Click **Choose image** above either pane to browse current results, all scanned images or a folder's direct images, including unchecked folders. When only one image matches, B may start outside the filter. Search names or paths, browse pages of 36 thumbnails and click to select. Esc cancels. Switch back to the classic filename list under **Settings → Browsing behavior**.
+
+![Daylight theme with folder selection and search](docs/screenshots/daylight.png)
 
 ## Settings and privacy
 
@@ -40,6 +52,18 @@ Choose **Export shareable settings** in JSON settings to share only display, vie
 ![Save a compressed copy](docs/screenshots/compress-copy.png)
 
 </details>
+
+## FAQ
+
+**Why is the portable build about 151 MB?** The Electron runtime and offline PDF engine account for most of it. That is a known trade-off for a portable, offline app.
+
+**Why does SmartScreen appear?** The current build is unsigned. Verify the download source and SHA-256, and do not run same-named files from unknown sources.
+
+**Are images uploaded?** No. KazeView reads local files only and binds its local service to `127.0.0.1`. Personal settings backups and file manifests may contain local paths, so keep them private.
+
+**Is macOS or Linux supported?** Windows x64 is the officially supported platform for now. Open an issue if you need another platform so demand can be tracked.
+
+**Found a bug or have an idea?** Please use [Issues](https://github.com/Draco-qra/KazeView/issues) and include the KazeView version, Windows version, steps to reproduce, and the feature you were using. Do not attach settings or manifests containing personal paths.
 
 ## Run or build from source
 
